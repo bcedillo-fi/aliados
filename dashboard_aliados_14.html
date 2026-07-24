@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aliados Intelligence · Fertilidad Integral</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#ffffff; --panel2:#f0f3f9; --border:#e4e9f2;
+  --txt:#212a3a; --muted:#67748c; --accent:#3d7bf0; --accent2:#0ea88c;
+  --gold:#d97706; --red:#dc4457; --green:#0a9e6e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px}
+
+.app-shell{display:flex;min-height:100vh}
+.sidebar{width:216px;background:var(--txt);color:#fff;display:flex;flex-direction:column;flex-shrink:0;transition:width .2s ease;overflow:hidden}
+.sidebar.collapsed{width:60px}
+.sidebar-toggle{background:rgba(255,255,255,.1);border:none;color:#fff;padding:14px 16px;cursor:pointer;font-size:15px;text-align:right;flex-shrink:0}
+.sidebar-toggle:hover{background:rgba(255,255,255,.18)}
+.sidebar.collapsed .sidebar-toggle{text-align:center}
+.chevron{display:inline-block;transition:transform .2s ease}
+.sidebar.collapsed .chevron{transform:rotate(180deg)}
+.sidebar-nav{display:flex;flex-direction:column;gap:3px;padding:10px;flex:1}
+.sidebar-item{display:flex;align-items:center;gap:12px;background:none;border:none;color:rgba(255,255,255,.72);padding:11px 12px;border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:500;white-space:nowrap;text-align:left;width:100%}
+.sidebar-item:hover{background:rgba(255,255,255,.09);color:#fff}
+.sidebar-item.active{background:rgba(255,255,255,.18);color:#fff}
+.sidebar-item .ic{font-size:16px;flex-shrink:0;width:20px;text-align:center}
+.sidebar.collapsed .lbl{display:none}
+.sidebar-foot{padding:14px 16px;font-size:10.5px;color:rgba(255,255,255,.45);border-top:1px solid rgba(255,255,255,.12);white-space:nowrap}
+.sidebar.collapsed .sidebar-foot{display:none}
+.main-area{flex:1;min-width:0}
+.view{display:none}
+.view.active{display:block}
+.header{padding:18px 26px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--panel)}
+.header h1{font-size:19px;font-weight:600;letter-spacing:.3px}
+.header h1 span{color:var(--accent)}
+.header .sub{color:var(--muted);font-size:12px;margin-top:3px}
+.badge{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--muted)}
+.badge b{color:var(--accent2)}
+.badge.err b{color:var(--red)}
+
+.tabs{display:flex;gap:4px;padding:12px 26px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--bg)}
+.tab{padding:10px 18px;cursor:pointer;color:var(--muted);border-radius:10px 10px 0 0;font-weight:500;border:1px solid transparent;border-bottom:none;user-select:none;position:relative}
+.tab:hover{color:var(--txt)}
+.tab.active{color:var(--txt);background:var(--panel);border-color:var(--border)}
+.tab .acount{display:inline-block;background:var(--red);color:#fff;border-radius:20px;font-size:10.5px;font-weight:700;padding:1px 7px;margin-left:6px;vertical-align:middle}
+
+.filters{display:flex;gap:10px;padding:14px 26px;flex-wrap:wrap;align-items:center;background:var(--panel);border-bottom:1px solid var(--border)}
+.tabfilters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.flabel{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.msel{position:relative}
+.msel-btn{background:var(--panel2);border:1px solid var(--border);color:var(--txt);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px;min-width:120px;text-align:left}
+.msel-btn:hover{border-color:var(--accent)}
+.msel-pop{display:none;position:absolute;top:calc(100% + 4px);left:0;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;z-index:50;max-height:300px;overflow-y:auto;min-width:220px;box-shadow:0 10px 30px rgba(30,45,80,.12)}
+.msel.open .msel-pop{display:block}
+.msel-pop label{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.msel-pop label:hover{background:var(--panel)}
+.msel-actions{display:flex;gap:6px;padding:4px 8px 8px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.msel-actions button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:12px;padding:2px 4px}
+.msel-search{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--txt);border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12px}
+.btn-clear{background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:12px}
+.btn-clear:hover{color:var(--red);border-color:var(--red)}
+.qbtns{display:flex;gap:4px}
+.qbtns button{background:var(--panel2);border:1px solid var(--border);color:var(--txt);border-radius:8px;padding:8px 13px;cursor:pointer;font-size:12.5px;font-weight:600}
+.qbtns button:hover{border-color:var(--accent)}
+.qbtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.content{padding:22px 26px;display:none}
+.content.active{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.kpi .t{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.kpi .v{font-size:23px;font-weight:700}
+.kpi .s{color:var(--muted);font-size:12px;margin-top:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;position:relative}
+.card h3{font-size:14px;font-weight:600;margin-bottom:14px;color:var(--txt)}
+.card h3 small{color:var(--muted);font-weight:400;margin-left:8px}
+.card-total{position:absolute;top:20px;right:22px;color:var(--green);font-weight:700;font-size:13.5px}
+.chartbox{position:relative;height:340px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.5px;text-align:right;padding:8px 10px;border-bottom:1px solid var(--border)}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--panel2)}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--accent)}
+th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
+.tblwrap{overflow-x:auto}
+.pivot th:first-child,.pivot td:first-child{position:sticky;left:0;background:var(--panel);z-index:2;white-space:nowrap;box-shadow:2px 0 0 var(--border)}
+.pivot .tot td:first-child{background:var(--panel2)}
+.pivot th{white-space:nowrap}
+.tot td{font-weight:700;border-top:2px solid var(--border);background:var(--panel2)}
+.mut{color:var(--muted)}
+.year-legend{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:13px}
+.year-legend .item{display:flex;align-items:center;gap:8px;color:var(--txt)}
+.year-legend .dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.year-legend .amt{color:var(--muted)}
+
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.pill.ok{background:rgba(10,158,110,.12);color:var(--green)}
+.pill.mod{background:rgba(217,119,6,.12);color:var(--gold)}
+.pill.del{background:rgba(220,68,87,.12);color:var(--red)}
+.pill.info{background:rgba(103,116,140,.12);color:var(--muted)}
+
+.rankcell{display:flex;align-items:center;gap:8px}
+.rankn{width:22px;height:22px;border-radius:6px;background:var(--panel2);color:var(--muted);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rankn.top1{background:var(--accent);color:#fff}
+.rankn.top2{background:var(--accent2);color:#fff}
+.rankn.top3{background:var(--gold);color:#fff}
+.docraw{color:var(--muted);font-size:10.5px;display:block;text-align:left}
+.empty{color:var(--muted);padding:20px;text-align:center}
+.footer{padding:14px 26px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <button class="sidebar-toggle" id="sidebarToggle" title="Colapsar/expandir menú">
+      <span class="chevron">‹</span>
+    </button>
+    <nav class="sidebar-nav">
+      <button class="sidebar-item active" data-view="aliados" title="Aliados">
+        <span class="ic">📊</span><span class="lbl">Aliados</span>
+      </button>
+      <button class="sidebar-item" data-view="reclutamiento" title="Reclutamiento">
+        <span class="ic">🩺</span><span class="lbl">Reclutamiento</span>
+      </button>
+    </nav>
+    <div class="sidebar-foot"><span class="lbl">Fertilidad Integral</span></div>
+  </aside>
+
+  <main class="main-area">
+
+  <div class="view active" id="view-aliados">
+  <div class="header">
+  <div>
+    <h1>Aliados Intelligence <span>·</span> Fertilidad Integral</h1>
+    <div class="sub">Fuente: VRepro (citas/episodios) + BigQuery (Facturas) · MXN</div>
+  </div>
+  <div class="badge" id="statusBadge">Datos: <b id="statusText">cargando...</b></div>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-tab="resumen">Resumen</div>
+  <div class="tab" data-tab="anomes">Año × Mes</div>
+  <div class="tab" data-tab="medicos">Médicos</div>
+  <div class="tab" data-tab="alertas">Alertas<span class="acount" id="alertCount" style="display:none">0</span></div>
+</div>
+
+<div class="filters">
+  <span class="flabel">Fertilidad Integral</span>
+  <button class="btn-clear" id="btnClear">Limpiar filtros</button>
+  <button class="btn-clear" id="btnReload">Recargar</button>
+  <button class="btn-clear" id="btnDebug">Muestra cruda</button>
+</div>
+
+<div class="content active" id="tab-resumen">
+  <div class="tabfilters">
+    <span class="flabel">Filtros</span>
+    <div class="msel" id="fAno-resumen"></div>
+    <div class="msel" id="fMes-resumen"></div>
+    <div class="qbtns" id="qBtns-resumen"></div>
+    <div class="msel" id="fDoc-resumen"></div>
+  </div>
+
+  <div class="kpis" id="kpis">
+    <div class="kpi"><div class="t">Aliados con actividad</div><div class="v" id="heroAliados">—</div></div>
+    <div class="kpi"><div class="t">Pacientes referidos</div><div class="v" id="heroPacientes">—</div><div class="s" id="heroPacientesSub"></div></div>
+    <div class="kpi"><div class="t">Facturado</div><div class="v" id="heroFacturado">—</div><div class="s">BigQuery · Facturas</div></div>
+    <div class="kpi"><div class="t">Cobrado</div><div class="v" id="heroCobrado">—</div><div class="s" id="heroCobradoSub"></div></div>
+    <div class="kpi"><div class="t">Conversión promedio</div><div class="v" id="heroConv">—</div><div class="s">pacientes que iniciaron tratamiento</div></div>
+  </div>
+
+  <div class="card">
+    <h3>Tendencia mensual <small>Venta neta por mes (facturado, solo aliados)</small></h3>
+    <div class="card-total" id="trendTotalLabel"></div>
+    <div class="chartbox"><canvas id="chTrend"></canvas></div>
+  </div>
+</div>
+
+<div class="content" id="tab-anomes">
+  <div class="tabfilters">
+    <span class="flabel">Filtros</span>
+    <div class="msel" id="fAno-anomes"></div>
+    <div class="msel" id="fMes-anomes"></div>
+    <div class="qbtns" id="qBtns-anomes"></div>
+    <div class="msel" id="fDoc-anomes"></div>
+  </div>
+
+  <div class="card">
+    <h3>Comparativa año contra año <small>Venta neta por mes, una línea por año (solo médicos aliados)</small></h3>
+    <div class="card-total" id="yearCompareTotalLabel"></div>
+    <div class="chartbox"><canvas id="chYearCompare"></canvas></div>
+    <div class="year-legend" id="yearLegend"></div>
+  </div>
+
+  <div class="card">
+    <h3>Año × Mes <small>Facturado por mes, año contra año (solo médicos aliados)</small></h3>
+    <div class="tblwrap">
+      <table class="pivot" id="pivotTable"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Año × Trimestre <small>Facturado por Q1-Q4, año contra año (solo médicos aliados)</small></h3>
+    <div class="tblwrap">
+      <table class="pivot" id="pivotQuarterTable"></table>
+    </div>
+  </div>
+</div>
+
+<div class="content" id="tab-medicos">
+  <div class="tabfilters">
+    <span class="flabel">Filtros</span>
+    <div class="msel" id="fAno-medicos"></div>
+    <div class="msel" id="fMes-medicos"></div>
+    <div class="qbtns" id="qBtns-medicos"></div>
+    <div class="msel" id="fDoc-medicos"></div>
+    <div class="msel" id="fSort-medicos"></div>
+  </div>
+
+  <div class="card">
+    <h3 id="chartTitle">Top 10 aliados <small>por pacientes referidos</small></h3>
+    <div class="card-total" id="chartTotalLabel"></div>
+    <div class="chartbox"><canvas id="chTop"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Ranking completo <small id="rowCount"></small></h3>
+    <div class="tblwrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left">Médico aliado</th>
+            <th class="sortable" data-sort="pacientes">Pacientes</th>
+            <th class="sortable" data-sort="citas">Citas</th>
+            <th class="sortable" data-sort="facturado">Facturado</th>
+            <th class="sortable" data-sort="cobrado">Cobrado</th>
+            <th class="sortable" data-sort="conversion">Conversión</th>
+          </tr>
+        </thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="content" id="tab-alertas">
+  <div class="card">
+    <h3>Sin actividad detectada <small>revisar nombre / formato en vRepro o BigQuery — no se ve afectado por los filtros de arriba</small></h3>
+    <div id="unmatchedList"></div>
+  </div>
+  <div class="card">
+    <h3>Diagnóstico vRepro <small>muestra cruda de /citas y /episodios — cópiala y pégala en el chat si algo sale en 0</small></h3>
+    <pre id="debugOutput" style="white-space:pre-wrap;word-break:break-all;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:11.5px;max-height:420px;overflow:auto;color:var(--txt)">Dale click a "Muestra cruda" arriba.</pre>
+  </div>
+</div>
+
+<div class="footer">Fertilidad Integral · dashboard_aliados.html · vRepro para citas/episodios, BigQuery para revenue — nada se guarda en servidor</div>
+  </div><!-- /view-aliados -->
+
+  <div class="view" id="view-reclutamiento">
+    <div class="header">
+      <div>
+        <h1>Reclutamiento <span>·</span> Médicos candidatos</h1>
+        <div class="sub">Fuente: Google Sheet de seguimiento (Armando Roque y Mónica Olavarría) · snapshot al cargar</div>
+      </div>
+      <div class="badge">Pipeline: <b id="recruitBadgePipeline">—</b> · Pool identificado: <b id="recruitBadgePool">—</b></div>
+    </div>
+
+    <div class="content" style="display:block;">
+      <div class="kpis" id="recruitKpis"></div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Estatus del pipeline <small>candidatos ya contactados</small></h3>
+          <div class="chartbox" style="height:280px;"><canvas id="chRecruitStatus"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Pool identificado por zona <small>directorios, aún sin contactar</small></h3>
+          <div class="chartbox" style="height:280px;"><canvas id="chRecruitPool"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Seguimiento de candidatos <small id="recruitRowCount"></small></h3>
+        <div class="tabfilters" style="margin-bottom:12px;">
+          <span class="flabel">Filtrar por estatus</span>
+          <div class="msel" id="fRecruitStatus"></div>
+          <input type="text" class="msel-btn" id="recruitSearch" placeholder="Buscar candidato...">
+        </div>
+        <div class="tblwrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left">Candidato</th>
+                <th style="text-align:left">Ubicación</th>
+                <th>Estatus</th>
+                <th style="text-align:left">Último contacto</th>
+                <th style="text-align:left">Notas</th>
+              </tr>
+            </thead>
+            <tbody id="recruitBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">Datos del Google Sheet de reclutamiento · snapshot, no se actualiza solo — pide una actualización si cambió la hoja</div>
+  </div><!-- /view-reclutamiento -->
+
+  </main>
+</div><!-- /app-shell -->
+
+<script>
+const VREPRO = {
+  base: 'https://apivr9.portalns.es:9017/fertilidad_integral/VRepro_Datos_dat/v1',
+  pageSize: 1000,
+  apiKey: 'uD3fSej1',
+  citas: {
+    patientId:  ['historias.id','historias','his.id','his_id.id','his'],
+    doctorName: ['prof.name','profesionales.name','prof_name'],
+    dateField:  ['fecha','fec','fec_cita','fec_crea'],
+  },
+  episodios: { patientId: ['historias','his_id.id','his.id','his_id'] },
+};
+
+const BQ = {
+  projectId: 'curious-song-415720',
+  dataset:   'Informacion_FI',
+  table:     'Facturas',
+  fDoctor:    'profesionales_name',
+  fHistoriaId:'historias_id',
+  fFacturado: 'tt_fact',
+  fCobrado:   'cobrado',
+  fFecha:     'fecha',
+};
+
+const MES_ABBR = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const YEAR_COLORS = ['#3d7bf0','#0ea88c','#d97706','#dc4457','#8b5cf6','#0891b2'];
+function mesLabel(yyyymm){
+  const [y,m] = yyyymm.split('-');
+  return `${MES_ABBR[parseInt(m,10)-1]} ${y.slice(2)}`;
+}
+function parseYM(val){
+  if(!val) return null;
+  const s = String(val).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-\d{2}/);       // ISO: 2026-07-01...
+  if(m) return `${m[1]}-${m[2]}`;
+  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);        // DD/MM/YYYY
+  if(m) return `${m[3]}-${m[2]}`;
+  return null;
+}
+
+const SA_EMAIL = 'dashboard-lab-fi@curious-song-415720.iam.gserviceaccount.com';
+const SA_KEY = `-----BEGIN PRIVATE KEY-----
+MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC/ObED2hvC/XPe
+LTItxFNvVK44vDJPg53mH4h4s/7V/DqzPH+Tiv6OCBOuSDR6cjgVPLDXa1N3kKfS
+vDL7IYsyvzOVvM9EgCn+OOcWftVMGpJBcaGclBX6I6YKe5jOUT8ICvE63hTK6Vqj
+Gf3RrOFZqLjAgnaMugFzXFnM7S7/M7En0z7wijOIQRehxnApl1hXJ2/ViZ9Ga3pN
+P6ZvEAXtWcq9SNGnco599Nq9SMlJYOteO3Kk5y/wp3pqL75pPaVdPF+GGkij14+S
+HTInzSny8iCcm1Md5KMe0W62nXsxos5qff6oyktsFfeVgg3IxBNRkxWGaSa4JA1l
+fvkbSVcfAgMBAAECggEAROlj9sjnf0X6NwNflWmuTa0dGdoMYWZDhVYwxprLB89d
+UhFHwmJxKLsVaJWhv8yglFqqOf919V0edY2X67NjZ/bKfrgrk3qCZ5iXAp7TfBkJ
+QudRv80H/HxTTmzLHPLffaT/2OCGardcj/GCbEjabwakCdAaK82uTyXlQLnq2VFl
+1CM143ySuaufOvl6jCanOtjY2ullYUsyKBEJtoPX+ZkNRTEWRHhgUl783IK1MTm/
+oTN6pGI7f3NkiCEZF6pnZyIk38sl4DaEGbpuhbdNwx7EPH3Kr8y5hEwwW/6/me48
+jqw1HZsnHZIARMjYcp1gBUK1lnWAVDQpVYVeae2ikQKBgQD0LP7qBBZGmqS6DpY1
+GVsVa4qCaEsBTb9RzOhEmunXJwk7w3nobIHSemnIFfojnA8257Cig3bSVA1LMmSh
+fij2jhns5IpvHvjy1UWp26w5yxq2e0EiO2VxcQjba6R70qoPEUxuJ+Ol7fC133GK
++uFL1YoVQ8W8OXchunyf7nIjUQKBgQDIfEddYxibREo1j2iZ011NHsj6BlZ83D1o
+L3ztRvs56Ephp0+boVVZIkv3+k3MrC0eN+kwKJVeCFCVwNGLM3uUqf4m4ssV1MB5
+q2PeH08+jXSOIXBP8bHWeywJQv5g1kyXKuw0j2a01WKlwYVBIO22+X+7dIwoKoug
+e9sB4zPXbwKBgQCfrslqaw/STpHJp35t7U4WvQSQ8fmTObATo8iGDTU94iZ0sgqI
+iGWCK1IAavbx0L5WbsCiFw1e0V78PVF4F1RcoWOs+2zY7M1rqTPsuF9yUDQBAKwA
+4g0eWgirzkJ8Q7G5Ntvf8jA7NFdF6YGMnTM3b8fkzjSDOqWBJj8YLEzycQKBgAWB
+pFQkTKC3F3KxJaZT79QWbF6xnd6ADg+2fi/mKzBD+QcFmWIk5Ds2fe+pqEle0T5r
+OrRf6PpUMCJs0VSJbXN/18Mpp3pKBZ9R3cRUB9EoAXOF55fKg5/ociUu+d2fBSuB
+uksXRTLiSXtT/Vz0kpLb924mnVLdGEioHjPHEb1xAoGBANENhWPneL+5+W/8dgVv
+CKGUtnWCXxmS4OAwDiAhcinSqS2Zw1ovwdut58kNEAsLHhb1ykPW1P1ZG64ckScK
+e2WXRxLBc1eexuF41oq6Nb7lUqJjDki+zsnBvonsvmko6Q3OLq3NwNmifea6mR7e
+JggFAWHhmz5eNUuVLiop3GYu
+-----END PRIVATE KEY-----
+`;
+
+const ALIADOS = [
+  "Adriana Galvan Luna","Alejandro Kava Braveman","Alejandro Sanchez Aranda",
+  "Aline Yunuen García Cortes","Arely Peña Garcia","Carlos Andres Lejtik Alva",
+  "Carlos Ernesto Hidalgo Alfonzo","Claudia Melina Robellada Zarate","Deborah Marin Robles",
+  "Edith Cervantes Guerrero","Enrique Reyes Muñoz","Fabiola del Carmen Brito Sandoval",
+  "Fabian Ricardo Castañeda Bochm","Fabiola Gallardo Gómez","Fátima Girón Ávila",
+  "Felipe Compean Baez","Gerardo Armando Paladino Barquera","Gisela Cuevas Velasco",
+  "Griselda Reyes Torres","Gonzalo de Jesús Siu Moguel","Isabel Suarez Zaragoza",
+  "Jefsi Argelia Leon Dominguez","José Manuel Lozano Sánchez","Laura Esmeralda González López",
+  "Liat Levy Mitrani","Magdalena Cruz Luna","María de los Ángeles Flores Manzur",
+  "María Elena González Panzzi","Maritza Iveett Rojas Valencia","Marlene Lizbeth Zamora Ramirez",
+  "Mayela Fernandez del Campo","Melissa Itzel Villagomez Aleman","Miguel Ángel Martínez Enríquez",
+  "Monica Olavarria","Peggy Molina Vargas","Perla del Rocío Baca Olivo",
+  "Perla Guadalupe Guzmán Díaz","Rocío Elsi Velázquez Falconi","Ruben Tlapanco Vargas",
+  "Zarela Lizbeth Chinolla Arellano","Rafael Pereyra Quiñones","Lilia Berenice Leyva Macias",
+  "Sergio Emmanuel Santoyo Rosas","Cintia Mejía García","Brenda Sánchez Ramírez",
+  "Carlos López Valencia","José Juan Guerrero Vargas"
+].sort();
+
+const SORT_OPTIONS = [
+  { key:'pacientes',  label:'Pacientes referidos' },
+  { key:'facturado',  label:'Facturado' },
+  { key:'cobrado',    label:'Cobrado' },
+  { key:'conversion', label:'Conversión' },
+  { key:'citas',      label:'Citas' },
+];
+
+const STOPWORDS = new Set(['de','del','la','las','los','y','dr','dra','dr.','dra.']);
+
+function normalize(s){
+  return (s||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+}
+function tokens(s){ return normalize(s).split(' ').filter(t=>t.length>1 && !STOPWORDS.has(t)); }
+function escapeHtml(s){
+  return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function getField(obj, candidates){
+  for(const c of candidates){ if(obj[c] !== undefined && obj[c] !== null && obj[c] !== '') return obj[c]; }
+  return null;
+}
+const aliadoTokens = ALIADOS.map(name => ({ name, tokens: tokens(name) }));
+const matchCache = new Map();
+function matchAliado(rawName){
+  if(!rawName) return null;
+  if(matchCache.has(rawName)) return matchCache.get(rawName);
+  const apiToks = new Set(tokens(rawName));
+  let best = null, bestScore = 0;
+  for(const a of aliadoTokens){
+    if(a.tokens.length === 0) continue;
+    let hits = 0;
+    for(const t of a.tokens) if(apiToks.has(t)) hits++;
+    const score = hits / a.tokens.length;
+    if(score > bestScore){ bestScore = score; best = a.name; }
+  }
+  const result = bestScore >= 0.75 ? best : null;
+  matchCache.set(rawName, result);
+  return result;
+}
+
+async function fetchAllVrepro(endpoint, onPage){
+  let page = 1, all = [];
+  while(true){
+    const url = `${VREPRO.base}/${endpoint}?page%5Bnumber%5D=${page}&page%5Bsize%5D=${VREPRO.pageSize}&api_key=${encodeURIComponent(VREPRO.apiKey)}`;
+    const res = await fetch(url);
+    if(!res.ok) throw new Error(`HTTP ${res.status} en /${endpoint} (pág ${page})`);
+    const json = await res.json();
+    let rows = json[endpoint];
+    if(!Array.isArray(rows)){
+      for(const k in json){ if(Array.isArray(json[k])){ rows = json[k]; break; } }
+    }
+    if(!Array.isArray(rows)) throw new Error(`No encontré arreglo de datos en la respuesta de /${endpoint}`);
+    all = all.concat(rows);
+    if(onPage) onPage(all.length, json.total_count || null);
+    if(rows.length < VREPRO.pageSize) break;
+    page++;
+  }
+  return all;
+}
+
+function setStatus(text, cls){
+  const badge = document.getElementById('statusBadge');
+  document.getElementById('statusText').textContent = text;
+  badge.className = 'badge' + (cls === 'err' ? ' err' : '');
+}
+
+/* ---------- estado ----------
+   citasByAliadoMonth: aliado -> Map(ym -> {pacientes:Set, citas:Number})
+   bqByDoctorMonth:    aliado -> Map(ym -> {facturado, cobrado, pacientes:Set})
+   ym === '__sinfecha__' cuando no se pudo parsear la fecha del registro
+------------------------------- */
+const state = {
+  citasByAliadoMonth: new Map(),
+  pacientesConEpisodio: new Set(),
+  bqByDoctorMonth: new Map(),
+  bqUnmatchedRaw: new Set(),
+  vrepUnmatchedRaw: new Set(),
+};
+
+let currentSort = 'pacientes';
+let topChart = null, trendChart = null;
+
+// filtros activos — Set vacío = "Todos" (sin filtro)
+const activeYears = new Set();
+const activeMonths = new Set();
+const activeDoctors = new Set();
+
+function bump(map, key, initFn){
+  if(!map.has(key)) map.set(key, initFn());
+  return map.get(key);
+}
+
+async function cargarVrepro(){
+  try{
+    setStatus('cargando citas...', 'busy');
+    const citas = await fetchAllVrepro('citas', (n,total)=>{
+      setStatus(`citas ${n}${total?'/'+total:''}...`, 'busy');
+    });
+    setStatus('cargando episodios...', 'busy');
+    const episodios = await fetchAllVrepro('episodios', (n,total)=>{
+      setStatus(`episodios ${n}${total?'/'+total:''}...`, 'busy');
+    });
+
+    state.pacientesConEpisodio = new Set();
+    for(const r of episodios){
+      const pid = getField(r, VREPRO.episodios.patientId);
+      if(pid !== null) state.pacientesConEpisodio.add(String(pid));
+    }
+
+    state.citasByAliadoMonth = new Map();
+    state.vrepUnmatchedRaw = new Set();
+    for(const r of citas){
+      const rawDoc = getField(r, VREPRO.citas.doctorName);
+      const pid = getField(r, VREPRO.citas.patientId);
+      if(!rawDoc) continue;
+      const aliado = matchAliado(rawDoc);
+      if(!aliado){ state.vrepUnmatchedRaw.add(rawDoc); continue; }
+      const ym = parseYM(getField(r, VREPRO.citas.dateField)) || '__sinfecha__';
+      const monthMap = bump(state.citasByAliadoMonth, aliado, ()=> new Map());
+      const bucket = bump(monthMap, ym, ()=> ({ pacientes:new Set(), citas:0, rawNames:new Set(), obs:[] }));
+      bucket.citas++;
+      bucket.rawNames.add(rawDoc);
+      if(pid !== null) bucket.pacientes.add(String(pid));
+      const obsTxt = (r.obs || '').toString().trim();
+      if(obsTxt){
+        bucket.obs.push({
+          texto: obsTxt,
+          paciente: getField(r, ['historias.name']) || '',
+          fecha: ym,
+        });
+      }
+    }
+    setStatus(`vRepro OK — ${citas.length} citas, ${episodios.length} episodios`, 'ok');
+    refreshFiltersAndRender();
+  }catch(err){
+    console.error(err);
+    setStatus('error vRepro: ' + err.message, 'err');
+  }
+}
+
+function base64url(buf){
+  let str = typeof buf === 'string' ? btoa(buf) : btoa(String.fromCharCode(...new Uint8Array(buf)));
+  return str.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function importPrivateKey(pem){
+  const b64 = pem.replace(/-----BEGIN PRIVATE KEY-----/,'').replace(/-----END PRIVATE KEY-----/,'').replace(/\s/g,'');
+  const binary = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+  return crypto.subtle.importKey('pkcs8', binary, { name:'RSASSA-PKCS1-v1_5', hash:'SHA-256' }, false, ['sign']);
+}
+async function getAccessToken(email, privateKeyPem){
+  const header = { alg:'RS256', typ:'JWT' };
+  const now = Math.floor(Date.now()/1000);
+  const claim = { iss: email, scope:'https://www.googleapis.com/auth/bigquery.readonly', aud:'https://oauth2.googleapis.com/token', exp: now+3600, iat: now };
+  const unsigned = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(claim))}`;
+  const key = await importPrivateKey(privateKeyPem);
+  const sigBuf = await crypto.subtle.sign({ name:'RSASSA-PKCS1-v1_5' }, key, new TextEncoder().encode(unsigned));
+  const jwt = `${unsigned}.${base64url(sigBuf)}`;
+  const resp = await fetch('https://oauth2.googleapis.com/token', {
+    method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded' },
+    body:`grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`
+  });
+  const data = await resp.json();
+  if(!data.access_token) throw new Error('No se obtuvo access_token: ' + JSON.stringify(data));
+  return data.access_token;
+}
+async function runBQQuery(accessToken, sql){
+  const resp = await fetch(`https://bigquery.googleapis.com/bigquery/v2/projects/${BQ.projectId}/queries`, {
+    method:'POST', headers:{ 'Authorization':`Bearer ${accessToken}`, 'Content-Type':'application/json' },
+    body: JSON.stringify({ query: sql, useLegacySql: false, timeoutMs: 30000 })
+  });
+  const data = await resp.json();
+  if(data.error) throw new Error(data.error.message);
+  if(!data.jobComplete) throw new Error('La consulta de BigQuery no terminó a tiempo (jobComplete=false). Intenta de nuevo.');
+  const fields = (data.schema && data.schema.fields.map(f=>f.name)) || [];
+  let allRows = data.rows || [];
+  let pageToken = data.pageToken;
+  const jobId = data.jobReference.jobId;
+  while(pageToken){
+    const url2 = `https://bigquery.googleapis.com/bigquery/v2/projects/${BQ.projectId}/queries/${jobId}?pageToken=${encodeURIComponent(pageToken)}`;
+    const r2 = await fetch(url2, { headers:{ 'Authorization':`Bearer ${accessToken}` } });
+    const d2 = await r2.json();
+    if(d2.error) throw new Error(d2.error.message);
+    allRows = allRows.concat(d2.rows || []);
+    pageToken = d2.pageToken;
+  }
+  return allRows.map(r=>{
+    const obj = {};
+    r.f.forEach((cell,i)=>{ obj[fields[i]] = cell.v; });
+    return obj;
+  });
+}
+async function cargarRevenueBQ(){
+  try{
+    setStatus('autenticando BigQuery...', 'busy');
+    const token = await getAccessToken(SA_EMAIL, SA_KEY);
+    setStatus('consultando Facturas (por paciente)...', 'busy');
+    // granularidad por paciente para poder deduplicar bien entre meses y cruzar con episodios
+    const sql = `
+      SELECT
+        ${BQ.fDoctor} AS doctor,
+        ${BQ.fHistoriaId} AS his_id,
+        FORMAT_DATE('%Y-%m', DATE(TIMESTAMP(${BQ.fFecha}), 'America/Mexico_City')) AS mes,
+        SUM(${BQ.fFacturado}) AS facturado,
+        SUM(${BQ.fCobrado}) AS cobrado
+      FROM \`${BQ.projectId}.${BQ.dataset}.${BQ.table}\`
+      WHERE ${BQ.fDoctor} IS NOT NULL AND ${BQ.fDoctor} != ''
+      GROUP BY doctor, his_id, mes
+      ORDER BY mes
+    `;
+    const rows = await runBQQuery(token, sql);
+
+    state.bqByDoctorMonth = new Map();
+    state.bqUnmatchedRaw = new Set();
+    for(const r of rows){
+      const aliado = matchAliado(r.doctor);
+      if(!aliado){ state.bqUnmatchedRaw.add(r.doctor); continue; }
+      const ym = r.mes || '__sinfecha__';
+      const monthMap = bump(state.bqByDoctorMonth, aliado, ()=> new Map());
+      const bucket = bump(monthMap, ym, ()=> ({ facturado:0, cobrado:0, pacientes:new Set(), rawNames:new Set() }));
+      bucket.facturado += parseFloat(r.facturado) || 0;
+      bucket.cobrado += parseFloat(r.cobrado) || 0;
+      if(r.his_id !== null && r.his_id !== undefined) bucket.pacientes.add(String(r.his_id));
+      bucket.rawNames.add(r.doctor);
+    }
+    setStatus(`BigQuery OK — ${rows.length} filas doctor×paciente×mes en Facturas`, 'ok');
+    refreshFiltersAndRender();
+  }catch(err){
+    console.error(err);
+    setStatus('error BigQuery: ' + err.message, 'err');
+  }
+}
+
+function fmtMoney(n){ return '$' + Math.round(n).toLocaleString('es-MX'); }
+
+/* ---------- helpers de filtro ---------- */
+function ymMatches(ym){
+  if(ym === '__sinfecha__') return activeYears.size===0 && activeMonths.size===0;
+  const [y,m] = ym.split('-');
+  if(activeYears.size && !activeYears.has(y)) return false;
+  if(activeMonths.size && !activeMonths.has(String(parseInt(m,10)))) return false;
+  return true;
+}
+function doctorAllowed(aliado){
+  return activeDoctors.size === 0 || activeDoctors.has(aliado);
+}
+
+function allYearsAvailable(){
+  const years = new Set();
+  for(const monthMap of state.citasByAliadoMonth.values()) for(const ym of monthMap.keys()) if(ym!=='__sinfecha__') years.add(ym.split('-')[0]);
+  for(const monthMap of state.bqByDoctorMonth.values()) for(const ym of monthMap.keys()) if(ym!=='__sinfecha__') years.add(ym.split('-')[0]);
+  return [...years].sort();
+}
+
+function computeRows(){
+  const universe = new Set([...state.citasByAliadoMonth.keys(), ...state.bqByDoctorMonth.keys()]);
+  const rows = [];
+  for(const aliado of universe){
+    if(!doctorAllowed(aliado)) continue;
+
+    const citasMonthMap = state.citasByAliadoMonth.get(aliado);
+    let pacientes = new Set(), citas = 0, rawNames = new Set(), notas = [];
+    if(citasMonthMap){
+      for(const [ym, bucket] of citasMonthMap){
+        if(!ymMatches(ym)) continue;
+        citas += bucket.citas;
+        for(const p of bucket.pacientes) pacientes.add(p);
+        for(const n of bucket.rawNames) rawNames.add(n);
+        if(bucket.obs && bucket.obs.length) notas = notas.concat(bucket.obs);
+      }
+    }
+
+    const bqMonthMap = state.bqByDoctorMonth.get(aliado);
+    let facturado = 0, cobrado = 0;
+    if(bqMonthMap){
+      for(const [ym, bucket] of bqMonthMap){
+        if(!ymMatches(ym)) continue;
+        facturado += bucket.facturado;
+        cobrado += bucket.cobrado;
+        for(const p of bucket.pacientes) pacientes.add(p);
+        for(const n of bucket.rawNames) rawNames.add(n);
+      }
+    }
+
+    let conEpisodio = 0;
+    for(const pid of pacientes) if(state.pacientesConEpisodio.has(pid)) conEpisodio++;
+    const conversion = pacientes.size ? (conEpisodio/pacientes.size*100) : 0;
+
+    rows.push({ aliado, citas, pacientes: pacientes.size, conversion, facturado, cobrado, rawNames:[...rawNames], notas });
+  }
+  return rows;
+}
+
+function getFilteredMonthlyTotals(){
+  const combined = new Map();
+  for(const [aliado, monthMap] of state.bqByDoctorMonth){
+    if(!doctorAllowed(aliado)) continue;
+    for(const [ym, bucket] of monthMap){
+      if(ym === '__sinfecha__') continue;
+      if(activeMonths.size && !activeMonths.has(String(parseInt(ym.split('-')[1],10)))) continue;
+      if(activeYears.size && !activeYears.has(ym.split('-')[0])) continue;
+      if(!combined.has(ym)) combined.set(ym, {facturado:0, cobrado:0});
+      const c = combined.get(ym);
+      c.facturado += bucket.facturado;
+      c.cobrado += bucket.cobrado;
+    }
+  }
+  return combined;
+}
+
+/* ---------- msel genérico (Año / Mes / Médico) ---------- */
+function mselLabel(prefix, activeSet, allCount){
+  if(activeSet.size === 0 || activeSet.size === allCount) return `${prefix}: Todos`;
+  if(activeSet.size <= 2) return `${prefix}: ${[...activeSet].join(', ')}`;
+  return `${prefix}: ${activeSet.size} seleccionados`;
+}
+
+function renderMsel(containerId, prefix, options, activeSet, withSearch){
+  const wrap = document.getElementById(containerId);
+  if(!wrap) return;
+  const wasOpen = wrap.classList.contains('open');
+  wrap.innerHTML = `
+    <button class="msel-btn">${mselLabel(prefix, activeSet, options.length)}</button>
+    <div class="msel-pop">
+      <div class="msel-actions"><button data-act="all">Todos</button><button data-act="none">Ninguno</button></div>
+      ${withSearch ? '<input class="msel-search" placeholder="Buscar...">' : ''}
+      <div data-role="optlist">
+        ${options.map(o=>`<label data-val="${o.value}"><input type="checkbox" ${activeSet.has(o.value)?'checked':''}> ${o.label}</label>`).join('')}
+      </div>
+    </div>
+  `;
+  if(wasOpen) wrap.classList.add('open');
+
+  wrap.querySelector('.msel-btn').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    document.querySelectorAll('.msel.open').forEach(m=>{ if(m!==wrap) m.classList.remove('open'); });
+    wrap.classList.toggle('open');
+  });
+  wrap.querySelectorAll('[data-role="optlist"] label').forEach(label=>{
+    label.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const val = label.dataset.val;
+      if(activeSet.has(val)) activeSet.delete(val); else activeSet.add(val);
+      onFilterChange();
+    });
+  });
+  wrap.querySelectorAll('.msel-actions button').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      activeSet.clear();
+      if(b.dataset.act === 'all') options.forEach(o=>activeSet.add(o.value));
+      onFilterChange();
+    });
+  });
+  const searchInput = wrap.querySelector('.msel-search');
+  if(searchInput){
+    searchInput.addEventListener('click', e=>e.stopPropagation());
+    searchInput.addEventListener('input', ()=>{
+      const q = normalize(searchInput.value);
+      wrap.querySelectorAll('[data-role="optlist"] label').forEach(l=>{
+        l.style.display = normalize(l.textContent).includes(q) ? '' : 'none';
+      });
+    });
+  }
+}
+document.addEventListener('click', (e)=>{
+  document.querySelectorAll('.msel.open').forEach(wrap=>{
+    if(!wrap.contains(e.target)) wrap.classList.remove('open');
+  });
+});
+
+// las 3 hojas con filtros (Resumen, Año×Mes, Médicos) — cada una tiene su propia
+// copia visual de Año/Mes/Médico, todas ligadas a los mismos Sets compartidos.
+const FILTER_TABS = ['resumen','anomes','medicos'];
+
+function refreshAllFilterMsels(){
+  const years = allYearsAvailable();
+  for(const tab of FILTER_TABS){
+    renderMsel(`fAno-${tab}`, 'Año', years.map(y=>({value:y,label:y})), activeYears, false);
+    renderMsel(`fMes-${tab}`, 'Mes', MES_ABBR.map((m,i)=>({value:String(i+1),label:m})), activeMonths, false);
+    renderMsel(`fDoc-${tab}`, 'Médico', ALIADOS.map(a=>({value:a,label:a})), activeDoctors, true);
+    renderQuarterButtons(`qBtns-${tab}`);
+  }
+  initSortMsel();
+}
+
+function onFilterChange(){
+  refreshAllFilterMsels();
+  render();
+}
+
+const QUARTERS = { Q1:[1,2,3], Q2:[4,5,6], Q3:[7,8,9], Q4:[10,11,12] };
+function currentQuarterKey(){
+  if(activeMonths.size !== 3) return null;
+  const nums = [...activeMonths].map(Number).sort((a,b)=>a-b).join(',');
+  for(const [k,v] of Object.entries(QUARTERS)) if(v.join(',') === nums) return k;
+  return null;
+}
+function setQuarter(qkey){
+  activeMonths.clear();
+  QUARTERS[qkey].forEach(m => activeMonths.add(String(m)));
+  onFilterChange();
+}
+function renderQuarterButtons(containerId){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  const active = currentQuarterKey();
+  el.innerHTML = Object.keys(QUARTERS).map(q =>
+    `<button data-q="${q}" class="${active===q?'active':''}">${q}</button>`
+  ).join('');
+  el.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=> setQuarter(b.dataset.q));
+  });
+}
+
+function initSortMsel(){
+  const wrap = document.getElementById('fSort-medicos');
+  if(!wrap) return;
+  wrap.innerHTML = `
+    <button class="msel-btn">Ordenar: ${SORT_OPTIONS.find(o=>o.key===currentSort).label}</button>
+    <div class="msel-pop">
+      ${SORT_OPTIONS.map(o=>`<label data-key="${o.key}"><input type="radio" name="sortopt" ${o.key===currentSort?'checked':''}> ${o.label}</label>`).join('')}
+    </div>
+  `;
+  wrap.querySelector('.msel-btn').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    document.querySelectorAll('.msel.open').forEach(m=>{ if(m!==wrap) m.classList.remove('open'); });
+    wrap.classList.toggle('open');
+  });
+  wrap.querySelectorAll('.msel-pop label').forEach(label=>{
+    label.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      setSort(label.dataset.key);
+      wrap.classList.remove('open');
+    });
+  });
+}
+
+function setSort(key){
+  currentSort = key;
+  render();
+}
+
+/* ---------- tabs ---------- */
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const tab = e.target.closest('.tab'); if(!tab) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+});
+
+function refreshFiltersAndRender(){
+  refreshAllFilterMsels();
+  render();
+}
+
+function render(){
+  initSortMsel();
+  let rows = computeRows();
+  rows.sort((a,b) => b[currentSort] - a[currentSort]);
+
+  // tabla
+  const body = document.getElementById('rankBody');
+  if(rows.length === 0){
+    body.innerHTML = '<tr><td colspan="6" class="empty">Sin datos para estos filtros.</td></tr>';
+  } else {
+    body.innerHTML = rows.map((r,i)=>{
+      const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+      const pillClass = r.conversion >= 40 ? 'ok' : r.conversion >= 15 ? 'mod' : 'info';
+      const notasHtml = (r.notas && r.notas.length)
+        ? ` <span class="pill mod" title="${escapeHtml(r.notas.slice(0,8).map(n=>`[${n.fecha}] ${n.paciente ? n.paciente+': ' : ''}${n.texto}`).join('\n'))}">📝 ${r.notas.length}</span>`
+        : '';
+      return `<tr>
+        <td><div class="rankcell"><span class="rankn ${rankClass}">${i+1}</span><div>${r.aliado}${notasHtml}<span class="docraw">${r.rawNames.join(' / ')}</span></div></div></td>
+        <td>${r.pacientes}</td>
+        <td>${r.citas}</td>
+        <td>${fmtMoney(r.facturado)}</td>
+        <td>${fmtMoney(r.cobrado)}</td>
+        <td><span class="pill ${pillClass}">${r.conversion.toFixed(0)}%</span></td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('rowCount').textContent = `${rows.length} aliados`;
+
+  // KPIs
+  document.getElementById('heroAliados').textContent = rows.filter(r=>r.pacientes>0||r.facturado>0||r.citas>0).length;
+  document.getElementById('heroPacientes').textContent = rows.reduce((s,r)=>s+r.pacientes,0).toLocaleString('es-MX');
+  document.getElementById('heroPacientesSub').textContent = rows.reduce((s,r)=>s+r.citas,0).toLocaleString('es-MX') + ' citas';
+  document.getElementById('heroFacturado').textContent = fmtMoney(rows.reduce((s,r)=>s+r.facturado,0));
+  document.getElementById('heroCobrado').textContent = fmtMoney(rows.reduce((s,r)=>s+r.cobrado,0));
+  const totalFact = rows.reduce((s,r)=>s+r.facturado,0);
+  const totalCob = rows.reduce((s,r)=>s+r.cobrado,0);
+  document.getElementById('heroCobradoSub').textContent = totalFact>0 ? (totalCob/totalFact*100).toFixed(1)+'% del facturado' : '';
+  const withPac = rows.filter(r=>r.pacientes>0);
+  const avgConv = withPac.length ? withPac.reduce((s,r)=>s+r.conversion,0)/withPac.length : 0;
+  document.getElementById('heroConv').textContent = avgConv.toFixed(0) + '%';
+
+  renderTrendChart();
+  renderYearCompareChart();
+  renderPivot();
+  renderQuarterPivot();
+  renderTopChart(rows);
+  renderAlertas();
+}
+
+function renderAlertas(){
+  // las alertas son de todo el histórico, sin importar los filtros de arriba —
+  // es una revisión de calidad de datos, no una vista filtrada.
+  const universe = new Set([...state.citasByAliadoMonth.keys(), ...state.bqByDoctorMonth.keys()]);
+  const unmatchedAliados = ALIADOS.filter(a => !universe.has(a));
+  document.getElementById('unmatchedList').innerHTML = unmatchedAliados.length
+    ? unmatchedAliados.map(a=>`<span class="pill del" style="margin:3px">${a}</span>`).join('')
+    : '<div class="empty">Todos los aliados tienen actividad detectada.</div>';
+  const alertCount = document.getElementById('alertCount');
+  if(unmatchedAliados.length){
+    alertCount.style.display = 'inline-block';
+    alertCount.textContent = unmatchedAliados.length;
+  } else {
+    alertCount.style.display = 'none';
+  }
+}
+
+let yearCompareChart = null;
+function renderYearCompareChart(){
+  const monthly = getFilteredMonthlyTotals(); // ym -> {facturado, cobrado}
+  const years = [...new Set([...monthly.keys()].map(ym=>ym.split('-')[0]))].sort();
+  const monthsToShow = activeMonths.size ? [...activeMonths].sort((a,b)=>a-b) : [1,2,3,4,5,6,7,8,9,10,11,12];
+  const labels = monthsToShow.map(m=>MES_ABBR[m-1]);
+
+  const datasets = years.map((y,i)=>{
+    const color = YEAR_COLORS[i % YEAR_COLORS.length];
+    const data = monthsToShow.map(m=>{
+      const ym = `${y}-${String(m).padStart(2,'0')}`;
+      return monthly.has(ym) ? monthly.get(ym).facturado : null;
+    });
+    return {
+      label: y, data, borderColor: color, backgroundColor: color,
+      pointBackgroundColor: color, pointBorderColor: color, pointRadius: 5, pointHoverRadius: 6,
+      tension: 0.4, borderWidth: 2.5, fill: false, spanGaps: true,
+    };
+  });
+
+  const grandTotal = datasets.reduce((s,ds)=> s + ds.data.reduce((a,v)=>a+(v||0),0), 0);
+  document.getElementById('yearCompareTotalLabel').textContent = `Suma total: ${fmtMoney(grandTotal)}`;
+
+  const legend = document.getElementById('yearLegend');
+  legend.innerHTML = years.map((y,i)=>{
+    const total = datasets[i].data.reduce((a,v)=>a+(v||0),0);
+    return `<span class="item"><span class="dot" style="background:${YEAR_COLORS[i % YEAR_COLORS.length]}"></span>${y} · <span class="amt">${fmtMoney(total)}</span></span>`;
+  }).join('');
+
+  const ctx = document.getElementById('chYearCompare').getContext('2d');
+  if(yearCompareChart) yearCompareChart.destroy();
+  yearCompareChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display:false }, tooltip:{
+        backgroundColor:'#212a3a', padding:10, cornerRadius:8,
+        callbacks:{ label: (c)=> `${c.dataset.label}: ${fmtMoney(c.parsed.y)}` }
+      } },
+      scales: {
+        x: { grid:{ display:false }, ticks:{ color:'#67748c' } },
+        y: { grid:{ color:'#eef1f7' }, ticks:{ color:'#67748c', callback: (v)=> '$'+v.toLocaleString('es-MX') } }
+      }
+    }
+  });
+}
+
+function renderPivot(){
+  const el = document.getElementById('pivotTable');
+  const monthly = getFilteredMonthlyTotals();
+  const yms = [...monthly.keys()];
+  if(yms.length === 0){
+    el.innerHTML = '<tr><td class="empty">Sin datos para estos filtros.</td></tr>';
+    return;
+  }
+  const years = [...new Set(yms.map(ym=>ym.split('-')[0]))].sort();
+  const byYearMonth = {};
+  for(const ym of yms){
+    const [y,m] = ym.split('-');
+    if(!byYearMonth[y]) byYearMonth[y] = {};
+    byYearMonth[y][parseInt(m,10)] = monthly.get(ym).facturado;
+  }
+
+  const monthsToShow = activeMonths.size ? [...activeMonths].sort((a,b)=>a-b) : [1,2,3,4,5,6,7,8,9,10,11,12];
+
+  let thead = '<thead><tr><th style="text-align:left">Mes</th>' + years.map(y=>`<th>${y}</th>`).join('') + '<th>Total</th></tr></thead>';
+
+  let bodyRows = '';
+  const totalPorAnio = {}; years.forEach(y=>totalPorAnio[y]=0);
+  let granTotal = 0;
+  for(const m of monthsToShow){
+    let rowTotal = 0;
+    const cells = years.map(y=>{
+      const v = (byYearMonth[y] && byYearMonth[y][m]) || 0;
+      rowTotal += v;
+      totalPorAnio[y] += v;
+      return v>0 ? `<td>${fmtMoney(v)}</td>` : `<td class="mut">—</td>`;
+    }).join('');
+    granTotal += rowTotal;
+    bodyRows += `<tr><td>${MES_ABBR[m-1]}</td>${cells}<td>${rowTotal>0?fmtMoney(rowTotal):'<span class="mut">—</span>'}</td></tr>`;
+  }
+  bodyRows += `<tr class="tot"><td>Total</td>${years.map(y=>`<td>${fmtMoney(totalPorAnio[y])}</td>`).join('')}<td>${fmtMoney(granTotal)}</td></tr>`;
+
+  el.innerHTML = thead + '<tbody>' + bodyRows + '</tbody>';
+}
+
+function renderQuarterPivot(){
+  const el = document.getElementById('pivotQuarterTable');
+  const monthly = getFilteredMonthlyTotals();
+  const yms = [...monthly.keys()];
+  if(yms.length === 0){
+    el.innerHTML = '<tr><td class="empty">Sin datos para estos filtros.</td></tr>';
+    return;
+  }
+  const years = [...new Set(yms.map(ym=>ym.split('-')[0]))].sort();
+  const byYearQuarter = {};
+  for(const ym of yms){
+    const [y,m] = ym.split('-');
+    const q = Math.ceil(parseInt(m,10)/3);
+    if(!byYearQuarter[y]) byYearQuarter[y] = {};
+    byYearQuarter[y][q] = (byYearQuarter[y][q] || 0) + monthly.get(ym).facturado;
+  }
+
+  let thead = '<thead><tr><th style="text-align:left">Trimestre</th>' + years.map(y=>`<th>${y}</th>`).join('') + '<th>Total</th></tr></thead>';
+
+  let bodyRows = '';
+  const totalPorAnio = {}; years.forEach(y=>totalPorAnio[y]=0);
+  let granTotal = 0;
+  for(let q=1; q<=4; q++){
+    let rowTotal = 0;
+    const cells = years.map(y=>{
+      const v = (byYearQuarter[y] && byYearQuarter[y][q]) || 0;
+      rowTotal += v;
+      totalPorAnio[y] += v;
+      return v>0 ? `<td>${fmtMoney(v)}</td>` : `<td class="mut">—</td>`;
+    }).join('');
+    granTotal += rowTotal;
+    bodyRows += `<tr><td>Q${q}</td>${cells}<td>${rowTotal>0?fmtMoney(rowTotal):'<span class="mut">—</span>'}</td></tr>`;
+  }
+  bodyRows += `<tr class="tot"><td>Total</td>${years.map(y=>`<td>${fmtMoney(totalPorAnio[y])}</td>`).join('')}<td>${fmtMoney(granTotal)}</td></tr>`;
+
+  el.innerHTML = thead + '<tbody>' + bodyRows + '</tbody>';
+}
+
+function renderTrendChart(){
+  const monthly = getFilteredMonthlyTotals();
+  const months = [...monthly.keys()].sort();
+  const labels = months.map(mesLabel);
+  const data = months.map(m => monthly.get(m).facturado);
+  const total = data.reduce((s,v)=>s+v,0);
+  document.getElementById('trendTotalLabel').textContent = `Total: ${fmtMoney(total)}`;
+
+  const ctx = document.getElementById('chTrend').getContext('2d');
+  if(trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: '#3d7bf0', borderRadius: 0, categoryPercentage: 0.7, barPercentage: 0.9 }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display:false }, tooltip:{
+        backgroundColor:'#212a3a', padding:10, cornerRadius:8,
+        callbacks:{ label: (c)=> fmtMoney(c.parsed.y) }
+      } },
+      scales: {
+        x: { grid:{ display:false }, ticks:{ color:'#67748c' } },
+        y: { grid:{ color:'#eef1f7' }, ticks:{ color:'#67748c', callback: (v)=> '$'+v.toLocaleString('es-MX') } }
+      }
+    }
+  });
+}
+
+function renderTopChart(rows){
+  const sortLabel = SORT_OPTIONS.find(o=>o.key===currentSort).label;
+  document.getElementById('chartTitle').innerHTML = `Top 10 aliados <small>por ${sortLabel.toLowerCase()}</small>`;
+
+  const sorted = [...rows].sort((a,b)=>b[currentSort]-a[currentSort]);
+  const top10 = sorted.slice(0,10);
+  const ctx = document.getElementById('chTop').getContext('2d');
+  const labels = top10.map(r=>r.aliado.split(' ').slice(0,2).join(' '));
+  const data = top10.map(r=>r[currentSort]);
+  const total = rows.reduce((s,r)=>s+r[currentSort],0);
+  const totalLabel = document.getElementById('chartTotalLabel');
+  totalLabel.textContent = (currentSort==='facturado'||currentSort==='cobrado') ? `Total: ${fmtMoney(total)}` : `Total: ${Math.round(total).toLocaleString('es-MX')}`;
+
+  if(topChart) topChart.destroy();
+  topChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: '#3d7bf0', borderRadius: 0, categoryPercentage: 0.7, barPercentage: 0.9 }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display:false }, tooltip:{
+        backgroundColor:'#212a3a', padding:10, cornerRadius:8, titleFont:{ weight:'600' },
+        callbacks:{ label: (c)=> (currentSort==='facturado'||currentSort==='cobrado') ? fmtMoney(c.parsed.y) : c.parsed.y.toLocaleString('es-MX') }
+      } },
+      scales: {
+        x: { grid:{ display:false }, ticks:{ color:'#67748c' } },
+        y: { grid:{ color:'#eef1f7' }, ticks:{ color:'#67748c', callback: (v)=> (currentSort==='facturado'||currentSort==='cobrado') ? '$'+v.toLocaleString('es-MX') : v.toLocaleString('es-MX') } }
+      }
+    }
+  });
+}
+
+async function cargarTodoAuto(){
+  await Promise.all([ cargarVrepro(), cargarRevenueBQ() ]);
+}
+window.addEventListener('DOMContentLoaded', cargarTodoAuto);
+
+document.getElementById('btnReload').addEventListener('click', cargarTodoAuto);
+document.getElementById('btnClear').addEventListener('click', ()=>{
+  activeYears.clear(); activeMonths.clear(); activeDoctors.clear();
+  currentSort = 'pacientes';
+  refreshAllFilterMsels();
+  render();
+});
+document.querySelectorAll('th.sortable').forEach(th=>{
+  th.addEventListener('click', ()=> setSort(th.dataset.sort));
+});
+document.getElementById('btnDebug').addEventListener('click', async ()=>{
+  const debugEl = document.getElementById('debugOutput');
+  try{
+    setStatus('jalando muestra cruda...', 'busy');
+    document.querySelector('.tab[data-tab="alertas"]').click();
+    debugEl.textContent = 'Cargando...';
+    let out = '';
+    for(const ep of ['citas','episodios']){
+      const url = `${VREPRO.base}/${ep}?page%5Bnumber%5D=1&page%5Bsize%5D=3&api_key=${encodeURIComponent(VREPRO.apiKey)}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      let rows = json[ep];
+      if(!Array.isArray(rows)){
+        for(const k in json){ if(Array.isArray(json[k])){ rows = json[k]; break; } }
+      }
+      out += `========== /${ep} — muestra de ${rows ? rows.length : 0} registros ==========\n`;
+      out += JSON.stringify(rows, null, 2) + '\n\n';
+
+      if(ep === 'citas' && rows && rows[0]){
+        const r = rows[0];
+        out += `--- diagnóstico del primer registro de /citas ---\n`;
+        out += `Todas las llaves del registro: ${Object.keys(r).join(', ')}\n`;
+        out += `Candidatos doctor  [${VREPRO.citas.doctorName.join(', ')}] -> encontrado: ${JSON.stringify(getField(r, VREPRO.citas.doctorName))}\n`;
+        out += `Candidatos paciente[${VREPRO.citas.patientId.join(', ')}] -> encontrado: ${JSON.stringify(getField(r, VREPRO.citas.patientId))}\n`;
+        out += `Candidatos fecha   [${VREPRO.citas.dateField.join(', ')}] -> encontrado: ${JSON.stringify(getField(r, VREPRO.citas.dateField))}\n\n`;
+      }
+    }
+    debugEl.textContent = out;
+    setStatus('muestra lista — cópiala de la pestaña Alertas', 'ok');
+  }catch(err){
+    console.error(err);
+    debugEl.textContent = 'Error: ' + err.message;
+    setStatus('error muestra: ' + err.message, 'err');
+  }
+});
+
+/* =========================================================================
+   SIDEBAR + VISTA DE RECLUTAMIENTO
+   ========================================================================= */
+document.getElementById('sidebarToggle').addEventListener('click', ()=>{
+  document.getElementById('sidebar').classList.toggle('collapsed');
+});
+document.querySelectorAll('.sidebar-item').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.sidebar-item').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view === 'reclutamiento') renderRecruitmentDashboard();
+  });
+});
+
+// --- datos: snapshot del Google Sheet (pipeline activo de reclutamiento) ---
+const RECRUIT_PIPELINE = [
+  {nombre:"Nancy Guadalupe Medina Domínguez", ubicacion:"Aguascalientes", telefono:"52 449 211 6644", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Priscila Chi", ubicacion:"Campeche", telefono:"52 981 205 0447", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Rodolfo González Hovelman", ubicacion:"Cancún, Quintana Roo", telefono:"52 81 1213 6609", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Raúl Villanueva", ubicacion:"CDMX", telefono:"52 55 8389 9921", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Stephany Moronta", ubicacion:"Centro Médico La Paz", telefono:"1 829 548 8363", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Eva Mariana Flores", ubicacion:"Consultorio Gelati 33 / Tuxpan 6, CDMX", telefono:"52 771 569 3004", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Aimé Araiza", ubicacion:"Culiacán, Sinaloa", telefono:"52 667 204 0630", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Alan Rigoberto", ubicacion:"Culiacán, Sinaloa", telefono:"52 667 491 8936", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Diana Durán", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1534 6144", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Blanca Cárdenas", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1279 9613", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Fernanda Ortiz", ubicacion:"Guadalajara, Jalisco", telefono:"52 55 5248 8526", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Fernando Mancilla", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1785 2795", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Kitzya López", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1409 8245", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Carlos Bravo", ubicacion:"Hermosillo, Sonora", telefono:"52 662 171 3220", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Vanessa Monserrath García Carrillo", ubicacion:"Hospital Ángeles Ciudad Juárez", telefono:"52 871 114 1143", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Zoraida De La Luz Hurtado Flores", ubicacion:"Hospital Ángeles Mocel, Guadalajara", telefono:"52 33 2648 6868", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Gabriela Eréndira Tapia González", ubicacion:"Hospital Juárez de México, CDMX", telefono:"52 55 4997 2342", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Jerónimo Castillo Olivos", ubicacion:"Hospital Perinatal ISEM, Edo. México", telefono:"52 244 102 0010", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Aldo Loza Mapomé", ubicacion:"Jalisco", telefono:"52 378 107 5975", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Juan José Suárez Gutiérrez", ubicacion:"Lomas Verdes #750, Edo. México", telefono:"52 81 3985 4264", fecha:"", notas:"Está mal su número"},
+  {nombre:"Ana Patricia Navarrete", ubicacion:"Mérida, Yucatán", telefono:"52 999 217 9365", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Jorge Contreras", ubicacion:"Mexicali, Baja California", telefono:"52 686 239 7739", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Melisa Giselle Rodríguez Montemayor", ubicacion:"Monterrey, Nuevo León", telefono:"57 315 318 1736", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Gabriela Rodríguez", ubicacion:"Nuevo León", telefono:"52 81 1990 8943", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Ivanna González", ubicacion:"Nuevo León", telefono:"52 81 1068 9250", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Elías Gayosso", ubicacion:"Pachuca, Hidalgo", telefono:"52 771 127 9703", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Zinnia Chávez Hernández", ubicacion:"Pachuca, Hidalgo", telefono:"52 771 192 6317", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"German Arrocha", ubicacion:"Panamá", telefono:"507 6728 8846", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Rocío Elsi Velázquez Falconi", ubicacion:"Plenna San Ángel, CDMX", telefono:"52 55 2919 1526", fecha:"", notas:"Ya es parte de Médicos Aliados, es más Gine"},
+  {nombre:"José Alberto Cundafé Sol", ubicacion:"Polanco, CDMX", telefono:"52 937 106 8580", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"José Reyes", ubicacion:"Por confirmar", telefono:"52 712 106 2969", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Maritza", ubicacion:"Por confirmar", telefono:"56 1079 3721", fecha:"", notas:"Está mal su número"},
+  {nombre:"Montserrat", ubicacion:"Por confirmar", telefono:"52 55 3455 1529", fecha:"", notas:"Está mal su número"},
+  {nombre:"Raúl Salazar", ubicacion:"Por confirmar", telefono:"52 55 3559 1996", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Adriana Dominguez", ubicacion:"Puebla", telefono:"52 222 374 2017", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Carlos Macías", ubicacion:"Puerto Vallarta, Jalisco", telefono:"52 322 779 8792", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Ruby Medina", ubicacion:"Puerto Vallarta, Jalisco", telefono:"52 446 104 8823", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Guillermo Velázquez Sámano", ubicacion:"Roma Norte, CDMX", telefono:"52 932 105 0993", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Guillermo Goitia", ubicacion:"Roma Sur, CDMX", telefono:"52 833 218 6049", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Karla Lili Marrufo Hichim", ubicacion:"Santa Fe, CDMX", telefono:"52 56 4968 3896", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Juan Suárez", ubicacion:"Tamaulipas", telefono:"52 823 985 4264", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Ignacio Manuel Lagunas Bustos", ubicacion:"Toluca, Edo. México", telefono:"722 108 4020", fecha:"22-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Perla Guzmán", ubicacion:"Toluca, Edo. México", telefono:"52 722 539 4817", fecha:"", notas:"Ya es parte de Médicos Aliados, es más Gine"},
+  {nombre:"Mariana Aparicio Fabila", ubicacion:"Toluca, Edo. México", telefono:"52 722 245 2763", fecha:"", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Victoria Varela", ubicacion:"Torre Yama Cuauhtémoc, Toluca", telefono:"52 722 350 7829", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
+  {nombre:"Alina Santiago", ubicacion:"Veracruz", telefono:"52 228 153 2047", fecha:"8-jun-2025", notas:"Preguntó por una cita en línea, pero no respondió los últimos mensajes"},
+  {nombre:"Sindy Romero", ubicacion:"Villahermosa, Tabasco", telefono:"52 993 144 9597", fecha:"20-jul-2026", notas:"Tuvo reunión con Marce por Meet en junio, ya se le recordaron los precios especiales"},
+  // tabla de seguimiento detallado
+  {nombre:"Rubén Tlapanco Vargas", ubicacion:"Clínica Inmater / H. Ángeles Pedregal", telefono:"52 55 5414 0564", fecha:"30/06/2026", notas:"Se contactó para transfer en enero pero canceló a su paciente. Ya realizó transferencia embrionaria; no se logró espacio para reunión con Jorge."},
+  {nombre:"Edith Cervantes Guerrero", ubicacion:"Tuxpan 10, Roma Sur, CDMX", telefono:"52 55 5412 8502", fecha:"20/07/2025", notas:"Colaboramos con ella, pendiente de cena. Activa en FI, 1-2 capturas y 1-2 transferencias por mes, es constante."},
+  {nombre:"Myriam García", ubicacion:"Polanco, CDMX", telefono:"52 444 188 4271", fecha:"04/05/25", notas:"Pendiente de respuesta, contactar de nuevo. Visitó FI con Marcela Cullere, no se interesó en credencializarse porque ya no tenía pacientes de FIV."},
+  {nombre:"Brenda Sánchez Ramírez", ubicacion:"H. Ángeles Santa Mónica, Polanco", telefono:"52 55 3660 6667", fecha:"27/06/2026", notas:"Pendiente de respuesta, contactar de nuevo. Ya se credencializó, aún no trae su primer ciclo, en contacto."},
+  {nombre:"Hipólito Aparicio González", ubicacion:"Hospital Florencia / Médica MIA, Toluca", telefono:"52 722 261 6341", fecha:"19/05/25", notas:"No respondió. Se agendó cita con Jorge en mayo, la canceló y luego no quiso reagendar."},
+  {nombre:"Héctor Tomas", ubicacion:"Metepec, Edo. México", telefono:"52 722 170 1701", fecha:"19/05/25", notas:"Cita el lunes a las 5:00 pm. Acudió a cita con Jorge en abril pero no se quiso credencializar."},
+  {nombre:"Jessica Mora", ubicacion:"Capital Medical Center 2, Álvaro Obregón", telefono:"52 55 1391 5624", fecha:"04/05/25", notas:"En espera de respuesta. Visitó FI con Marcela Cullere, no se interesó porque se iba a operar y dejaría de trabajar varios meses."},
+  {nombre:"Karla Peña", ubicacion:"Por confirmar", telefono:"52 55 5419 8609", fecha:"20/05/25", notas:"En espera de respuesta. No responde nuestros mensajes, van 4 enviados."},
+  {nombre:"José Juan Guerrero", ubicacion:"Por confirmar", telefono:"52 55 4190 8903", fecha:"20/07/2025", notas:"Pendiente que nos envíe agenda. Se credencializó el 9 de julio, esta semana hizo su segundo ciclo."},
+  {nombre:"Jorge Luis Santibañez", ubicacion:"Por confirmar", telefono:"52 55 4588 4325", fecha:"19/05/25", notas:"En espera de respuesta. Acudió a cita con Jorge en abril pero no se quiso credencializar."},
+  {nombre:"Sergio Estévez González", ubicacion:"Por confirmar", telefono:"52 55 1048 7992", fecha:"09/06/2026", notas:"Pendiente que nos envíe agenda. Comentó que enviaría papeles hasta tener su primer ciclo."},
+  // credencialización en curso, con doctor interno asignado
+  {nombre:"Alejandra Villeda", ubicacion:"—", telefono:"52 55 4511 7750", fecha:"", notas:"En espera de respuesta para credencialización. Doctor interno asignado: Jairo. Se le dio recorrido en la clínica."},
+  {nombre:"Esteban Villalobos", ubicacion:"—", telefono:"+52 229 952 0228", fecha:"", notas:"En espera de respuesta para credencialización. Doctor interno asignado: Giovanni. Se le dio recorrido en la clínica."},
+];
+
+// pool de candidatos identificados vía directorios (doctoralia, topdoctors) — aún sin contactar
+const RECRUIT_SOURCING_POOL = [
+  { region:"Puebla", count:14 },
+  { region:"Morelos", count:7 },
+  { region:"Edo. Méx — Toluca/Metepec/Lerma", count:12 },
+  { region:"Edo. Méx — Tlalnepantla", count:7 },
+  { region:"Edo. Méx — Naucalpan", count:7 },
+  { region:"Edo. Méx — Huixquilucan", count:6 },
+  { region:"Edo. Méx — Ecatepec/Neza", count:7 },
+  { region:"CDMX (directorio)", count:13 },
+];
+
+const RECRUIT_STATUS_META = {
+  convertido:   { label:"Convertido a Aliado",     pill:"ok",   color:"#0a9e6e" },
+  activo:       { label:"Activo / Credencializado",pill:"ok",   color:"#0ea88c" },
+  enproceso:    { label:"En proceso",              pill:"mod",  color:"#d97706" },
+  sinrespuesta: { label:"Sin respuesta",           pill:"info", color:"#67748c" },
+  datomalo:     { label:"Dato incorrecto",         pill:"del",  color:"#dc4457" },
+  declino:      { label:"Declinó",                 pill:"del",  color:"#8b5cf6" },
+  otro:         { label:"Sin clasificar",          pill:"info", color:"#9aa5b8" },
+};
+
+function classifyRecruitStatus(nombre, notas){
+  const n = normalize(notas);
+  if(matchAliado(nombre)) return 'convertido';
+  if(n.includes('ya es parte de medicos aliados') || n.includes('ya es parte me medicos aliados')) return 'convertido';
+  if((n.includes('credencializ') || n.includes('activa en fi')) && (n.includes('ya se') || n.includes('activa en') || n.includes('ciclo') || n.includes('transferencia'))) return 'activo';
+  if(n.includes('mal su numero')) return 'datomalo';
+  if(n.includes('no se intereso') || n.includes('no quiso credencial') || n.includes('no se quizo credencial')) return 'declino';
+  if(n.includes('no respondio') || n.includes('no respond')) return 'sinrespuesta';
+  if(n.includes('en espera') || n.includes('pendiente') || n.includes('cita')) return 'enproceso';
+  return 'otro';
+}
+
+const activeRecruitStatus = new Set();
+let recruitChartsBuilt = false;
+let chRecruitStatusInst = null, chRecruitPoolInst = null;
+
+function computeRecruitRows(){
+  return RECRUIT_PIPELINE.map(c => ({ ...c, status: classifyRecruitStatus(c.nombre, c.notas) }));
+}
+
+function renderRecruitmentDashboard(){
+  const rows = computeRecruitRows();
+  const poolTotal = RECRUIT_SOURCING_POOL.reduce((s,r)=>s+r.count,0);
+  document.getElementById('recruitBadgePipeline').textContent = rows.length;
+  document.getElementById('recruitBadgePool').textContent = poolTotal;
+
+  // KPIs
+  const counts = {};
+  for(const k in RECRUIT_STATUS_META) counts[k] = 0;
+  rows.forEach(r => counts[r.status]++);
+
+  document.getElementById('recruitKpis').innerHTML = `
+    <div class="kpi tblue"><div class="t">Pipeline activo</div><div class="v">${rows.length}</div><div class="s">candidatos contactados</div></div>
+    <div class="kpi tgreen"><div class="t">Convertidos a aliado</div><div class="v">${counts.convertido + counts.activo}</div><div class="s">${counts.convertido} ya en la lista · ${counts.activo} credencializados</div></div>
+    <div class="kpi tgold"><div class="t">En proceso</div><div class="v">${counts.enproceso}</div><div class="s">esperando respuesta / cita agendada</div></div>
+    <div class="kpi"><div class="t">Sin respuesta / dato malo</div><div class="v">${counts.sinrespuesta + counts.datomalo}</div><div class="s">${counts.sinrespuesta} sin responder · ${counts.datomalo} tel. incorrecto</div></div>
+    <div class="kpi tred"><div class="t">Pool identificado</div><div class="v">${poolTotal}</div><div class="s">directorio, sin contactar aún</div></div>
+  `;
+
+  // gráfica de status (donut)
+  const statusKeys = Object.keys(RECRUIT_STATUS_META).filter(k => counts[k] > 0);
+  const ctx1 = document.getElementById('chRecruitStatus').getContext('2d');
+  if(chRecruitStatusInst) chRecruitStatusInst.destroy();
+  chRecruitStatusInst = new Chart(ctx1, {
+    type: 'doughnut',
+    data: {
+      labels: statusKeys.map(k=>RECRUIT_STATUS_META[k].label),
+      datasets: [{ data: statusKeys.map(k=>counts[k]), backgroundColor: statusKeys.map(k=>RECRUIT_STATUS_META[k].color), borderWidth:2, borderColor:'#fff' }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'right', labels:{ color:'#212a3a', font:{size:11.5}, boxWidth:12 } } }
+    }
+  });
+
+  // gráfica de pool por zona
+  const ctx2 = document.getElementById('chRecruitPool').getContext('2d');
+  if(chRecruitPoolInst) chRecruitPoolInst.destroy();
+  chRecruitPoolInst = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: RECRUIT_SOURCING_POOL.map(r=>r.region),
+      datasets: [{ data: RECRUIT_SOURCING_POOL.map(r=>r.count), backgroundColor:'#3d7bf0', borderRadius:4 }]
+    },
+    options: {
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ color:'#eef1f7' }, ticks:{ color:'#67748c' } }, y:{ grid:{ display:false }, ticks:{ color:'#212a3a', font:{size:11.5} } } }
+    }
+  });
+
+  // msel de filtro por estatus (independiente del de Aliados, para no disparar su refresco)
+  if(!document.querySelector('#fRecruitStatus .msel-btn')){
+    renderRecruitStatusMsel();
+  }
+  document.getElementById('recruitSearch').oninput = renderRecruitTable;
+
+  renderRecruitTable();
+}
+
+function renderRecruitStatusMsel(){
+  const wrap = document.getElementById('fRecruitStatus');
+  const wasOpen = wrap.classList.contains('open');
+  const opts = Object.keys(RECRUIT_STATUS_META).map(k=>({value:k, label:RECRUIT_STATUS_META[k].label}));
+  const label = activeRecruitStatus.size === 0 ? 'Estatus: Todos' :
+    activeRecruitStatus.size <= 2 ? `Estatus: ${[...activeRecruitStatus].map(k=>RECRUIT_STATUS_META[k].label).join(', ')}` :
+    `Estatus: ${activeRecruitStatus.size} seleccionados`;
+  wrap.innerHTML = `
+    <button class="msel-btn">${label}</button>
+    <div class="msel-pop">
+      <div class="msel-actions"><button data-act="all">Todos</button><button data-act="none">Ninguno</button></div>
+      <div data-role="optlist">
+        ${opts.map(o=>`<label data-val="${o.value}"><input type="checkbox" ${activeRecruitStatus.has(o.value)?'checked':''}> ${o.label}</label>`).join('')}
+      </div>
+    </div>
+  `;
+  if(wasOpen) wrap.classList.add('open');
+  wrap.querySelector('.msel-btn').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    document.querySelectorAll('.msel.open').forEach(m=>{ if(m!==wrap) m.classList.remove('open'); });
+    wrap.classList.toggle('open');
+  });
+  wrap.querySelectorAll('[data-role="optlist"] label').forEach(label=>{
+    label.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const val = label.dataset.val;
+      if(activeRecruitStatus.has(val)) activeRecruitStatus.delete(val); else activeRecruitStatus.add(val);
+      renderRecruitStatusMsel();
+      renderRecruitTable();
+    });
+  });
+  wrap.querySelectorAll('.msel-actions button').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      activeRecruitStatus.clear();
+      if(b.dataset.act === 'all') opts.forEach(o=>activeRecruitStatus.add(o.value));
+      renderRecruitStatusMsel();
+      renderRecruitTable();
+    });
+  });
+}
+
+function renderRecruitTable(){
+  const rows = computeRecruitRows();
+  const search = normalize(document.getElementById('recruitSearch').value);
+  const filtered = rows.filter(r=>{
+    if(activeRecruitStatus.size && !activeRecruitStatus.has(r.status)) return false;
+    if(search && !normalize(r.nombre).includes(search)) return false;
+    return true;
+  });
+  document.getElementById('recruitRowCount').textContent = `${filtered.length} de ${rows.length} candidatos`;
+  const body = document.getElementById('recruitBody');
+  body.innerHTML = filtered.length ? filtered.map(r=>{
+    const meta = RECRUIT_STATUS_META[r.status];
+    return `<tr>
+      <td style="text-align:left">${r.nombre}<span class="docraw">${escapeHtml(r.telefono||'')}</span></td>
+      <td style="text-align:left">${r.ubicacion||''}</td>
+      <td><span class="pill ${meta.pill}">${meta.label}</span></td>
+      <td style="text-align:left">${r.fecha||'<span class="mut">—</span>'}</td>
+      <td style="text-align:left;max-width:340px;font-size:12px;color:var(--muted)" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">Sin candidatos para ese filtro.</td></tr>';
+}
+</script>
+</body>
+</html>
