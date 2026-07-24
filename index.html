@@ -173,7 +173,7 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
   <div class="kpis" id="kpis">
     <div class="kpi"><div class="t">Aliados con actividad</div><div class="v" id="heroAliados">—</div></div>
     <div class="kpi"><div class="t">Pacientes referidos</div><div class="v" id="heroPacientes">—</div><div class="s" id="heroPacientesSub"></div></div>
-    <div class="kpi"><div class="t">Facturado</div><div class="v" id="heroFacturado">—</div><div class="s">BigQuery · Facturas</div></div>
+    <div class="kpi"><div class="t">Facturado</div><div class="v" id="heroFacturado">—</div><div class="s" id="heroFacturadoMoM">BigQuery · Facturas</div></div>
     <div class="kpi"><div class="t">Cobrado</div><div class="v" id="heroCobrado">—</div><div class="s" id="heroCobradoSub"></div></div>
     <div class="kpi"><div class="t">Conversión promedio</div><div class="v" id="heroConv">—</div><div class="s">pacientes que iniciaron tratamiento</div></div>
   </div>
@@ -269,9 +269,20 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
     <div class="header">
       <div>
         <h1>Reclutamiento <span>·</span> Médicos candidatos</h1>
-        <div class="sub">Fuente: Google Sheet de seguimiento (Armando Roque y Mónica Olavarría) · snapshot al cargar</div>
+        <div class="sub">Fuente: Google Sheet consolidado (Armando Roque y Mónica Olavarría) · datos en vivo</div>
       </div>
-      <div class="badge">Pipeline: <b id="recruitBadgePipeline">—</b> · Pool identificado: <b id="recruitBadgePool">—</b></div>
+      <div class="badge" id="recruitBadge">Estado: <b id="recruitStatusText">cargando...</b></div>
+    </div>
+
+    <div class="tabfilters" style="padding:14px 26px;margin:0;border-bottom:1px solid var(--border);">
+      <span class="flabel">Filtros</span>
+      <div class="msel" id="fOrigen"></div>
+      <div class="msel" id="fGrado"></div>
+      <div class="msel" id="fAnioEgreso"></div>
+      <div class="msel" id="fClinica"></div>
+      <input type="text" class="msel-btn" id="recruitSearch" placeholder="Buscar nombre o comentario...">
+      <button class="btn-clear" id="btnRecruitClear">Limpiar</button>
+      <button class="btn-clear" id="btnRecruitReload">Recargar</button>
     </div>
 
     <div class="content" style="display:block;">
@@ -279,28 +290,26 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
 
       <div class="grid2">
         <div class="card">
-          <h3>Estatus del pipeline <small>candidatos ya contactados</small></h3>
-          <div class="chartbox" style="height:280px;"><canvas id="chRecruitStatus"></canvas></div>
+          <h3>Por origen <small>de dónde viene cada candidato</small></h3>
+          <div class="chartbox" style="height:280px;"><canvas id="chRecruitOrigen"></canvas></div>
         </div>
         <div class="card">
-          <h3>Pool identificado por zona <small>directorios, aún sin contactar</small></h3>
-          <div class="chartbox" style="height:280px;"><canvas id="chRecruitPool"></canvas></div>
+          <h3>Estatus de seguimiento <small>solo candidatos ya contactados</small></h3>
+          <div class="chartbox" style="height:280px;"><canvas id="chRecruitStatus"></canvas></div>
         </div>
       </div>
 
       <div class="card">
-        <h3>Seguimiento de candidatos <small id="recruitRowCount"></small></h3>
-        <div class="tabfilters" style="margin-bottom:12px;">
-          <span class="flabel">Filtrar por estatus</span>
-          <div class="msel" id="fRecruitStatus"></div>
-          <input type="text" class="msel-btn" id="recruitSearch" placeholder="Buscar candidato...">
-        </div>
+        <h3>Directorio completo <small id="recruitRowCount"></small></h3>
         <div class="tblwrap">
           <table>
             <thead>
               <tr>
                 <th style="text-align:left">Candidato</th>
-                <th style="text-align:left">Ubicación</th>
+                <th style="text-align:left">Origen</th>
+                <th style="text-align:left">Grado / Título</th>
+                <th>Año egreso</th>
+                <th style="text-align:left">Clínica</th>
                 <th>Estatus</th>
                 <th style="text-align:left">Último contacto</th>
                 <th style="text-align:left">Notas</th>
@@ -312,7 +321,7 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
       </div>
     </div>
 
-    <div class="footer">Datos del Google Sheet de reclutamiento · snapshot, no se actualiza solo — pide una actualización si cambió la hoja</div>
+    <div class="footer">Datos del Google Sheet de reclutamiento — carga en vivo vía Google Sheets API</div>
   </div><!-- /view-reclutamiento -->
 
   </main>
@@ -430,8 +439,14 @@ function getField(obj, candidates){
   for(const c of candidates){ if(obj[c] !== undefined && obj[c] !== null && obj[c] !== '') return obj[c]; }
   return null;
 }
-const aliadoTokens = ALIADOS.map(name => ({ name, tokens: tokens(name) }));
+let OTROS_ALIADOS = []; // médicos externos CDMX encontrados en BigQuery, no incluidos en la lista original de 47
+let aliadoTokens = ALIADOS.map(name => ({ name, tokens: tokens(name) }));
 const matchCache = new Map();
+function rebuildAliadoTokens(){
+  aliadoTokens = [...ALIADOS, ...OTROS_ALIADOS].map(name => ({ name, tokens: tokens(name) }));
+  matchCache.clear();
+}
+function todosLosAliados(){ return [...ALIADOS, ...OTROS_ALIADOS]; }
 function matchAliado(rawName){
   if(!rawName) return null;
   if(matchCache.has(rawName)) return matchCache.get(rawName);
@@ -447,6 +462,66 @@ function matchAliado(rawName){
   const result = bestScore >= 0.75 ? best : null;
   matchCache.set(rawName, result);
   return result;
+}
+
+// personal interno / departamentos que salen mal etiquetados como "Externo" en Historias.tipo_paciente
+// (confirmado cruzando contra la clasificación histórica de Tableau: Blanca Cardenas y Sharey Vazquez
+// ya estaban marcados ahí como "Interno")
+const OTROS_BLOCKLIST = [
+  "Carlos Parra", "Tanya Barajas Serrano", "Tanya Barajas Serrano (Externa)",
+  "Jorge Michel", "Jorge Michel (EX)", "Ruth Hernández Sánchez",
+  "Amaranta Paulina Martinez Alvarado", "Blanca Cardenas", "Yazmin Ramos",
+  "Laboratorio FIV/Andrología", "Norma Sharey Vazquez Jimenez", "Edna Amaro",
+  "Leslie Sharon Gamiño Sanchez", "Emanuel Sanchez", "Candice Ann Barba Gomez",
+  "Diana Duran", "Enfermeria", "Ericka Gabriela Yac Longoria",
+  "Emma Gabriela Portillo Osorio", "Sofia Rodriguez Mendoza (MEFI)",
+];
+const blocklistTokens = OTROS_BLOCKLIST.map(name => ({ name, tokens: tokens(name) }));
+function estaEnBlocklist(nombre){
+  const apiToks = new Set(tokens(nombre));
+  for(const b of blocklistTokens){
+    if(b.tokens.length === 0) continue;
+    let hits = 0;
+    for(const t of b.tokens) if(apiToks.has(t)) hits++;
+    if((hits/b.tokens.length) >= 0.75) return true;
+  }
+  return false;
+}
+
+async function cargarOtrosExternos(){
+  try{
+    setStatus('buscando médicos externos (CDMX) en Historias...', 'busy');
+    const token = await getAccessToken(SA_EMAIL, SA_KEY);
+    const sql = `
+      SELECT DISTINCT doctor
+      FROM \`${BQ.projectId}.${BQ.dataset}.Historias\`
+      WHERE tipo_paciente = 'Externo'
+        AND delegaciones_name LIKE '%Ciudad de México%'
+        AND doctor IS NOT NULL AND doctor != ''
+      ORDER BY doctor
+    `;
+    const rows = await runBQQuery(token, sql);
+    const nombresBQ = [...new Set(rows.map(r=>r.doctor).filter(Boolean))];
+
+    // solo cuentan como "otros" si no matchean ya a alguno de los 47 originales, y no están en la blocklist
+    const origTokens = ALIADOS.map(name => ({ name, tokens: tokens(name) }));
+    OTROS_ALIADOS = nombresBQ.filter(nombre=>{
+      if(estaEnBlocklist(nombre)) return false;
+      const apiToks = new Set(tokens(nombre));
+      for(const a of origTokens){
+        if(a.tokens.length === 0) continue;
+        let hits = 0;
+        for(const t of a.tokens) if(apiToks.has(t)) hits++;
+        if((hits/a.tokens.length) >= 0.75) return false; // ya está en los 47
+      }
+      return true;
+    });
+    rebuildAliadoTokens();
+    setStatus(`${OTROS_ALIADOS.length} médicos externos CDMX adicionales (fuera de tu lista de 47)`, 'ok');
+  }catch(err){
+    console.error(err);
+    setStatus('error buscando externos CDMX: ' + err.message, 'err');
+  }
 }
 
 async function fetchAllVrepro(endpoint, onPage){
@@ -558,10 +633,11 @@ async function importPrivateKey(pem){
   const binary = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
   return crypto.subtle.importKey('pkcs8', binary, { name:'RSASSA-PKCS1-v1_5', hash:'SHA-256' }, false, ['sign']);
 }
-async function getAccessToken(email, privateKeyPem){
+async function getAccessToken(email, privateKeyPem, scope){
+  scope = scope || 'https://www.googleapis.com/auth/bigquery.readonly';
   const header = { alg:'RS256', typ:'JWT' };
   const now = Math.floor(Date.now()/1000);
-  const claim = { iss: email, scope:'https://www.googleapis.com/auth/bigquery.readonly', aud:'https://oauth2.googleapis.com/token', exp: now+3600, iat: now };
+  const claim = { iss: email, scope, aud:'https://oauth2.googleapis.com/token', exp: now+3600, iat: now };
   const unsigned = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(claim))}`;
   const key = await importPrivateKey(privateKeyPem);
   const sigBuf = await crypto.subtle.sign({ name:'RSASSA-PKCS1-v1_5' }, key, new TextEncoder().encode(unsigned));
@@ -696,7 +772,8 @@ function computeRows(){
     for(const pid of pacientes) if(state.pacientesConEpisodio.has(pid)) conEpisodio++;
     const conversion = pacientes.size ? (conEpisodio/pacientes.size*100) : 0;
 
-    rows.push({ aliado, citas, pacientes: pacientes.size, conversion, facturado, cobrado, rawNames:[...rawNames], notas });
+    const grupo = ALIADOS.includes(aliado) ? 'principal' : 'otros';
+    rows.push({ aliado, citas, pacientes: pacientes.size, conversion, facturado, cobrado, rawNames:[...rawNames], notas, grupo });
   }
   return rows;
 }
@@ -788,7 +865,7 @@ function refreshAllFilterMsels(){
   for(const tab of FILTER_TABS){
     renderMsel(`fAno-${tab}`, 'Año', years.map(y=>({value:y,label:y})), activeYears, false);
     renderMsel(`fMes-${tab}`, 'Mes', MES_ABBR.map((m,i)=>({value:String(i+1),label:m})), activeMonths, false);
-    renderMsel(`fDoc-${tab}`, 'Médico', ALIADOS.map(a=>({value:a,label:a})), activeDoctors, true);
+    renderMsel(`fDoc-${tab}`, 'Médico', todosLosAliados().map(a=>({value:a,label:a})), activeDoctors, true);
     renderQuarterButtons(`qBtns-${tab}`);
   }
   initSortMsel();
@@ -868,36 +945,60 @@ function refreshFiltersAndRender(){
 function render(){
   initSortMsel();
   let rows = computeRows();
-  rows.sort((a,b) => b[currentSort] - a[currentSort]);
+  const principal = rows.filter(r=>r.grupo==='principal').sort((a,b) => b[currentSort] - a[currentSort]);
+  const otros = rows.filter(r=>r.grupo==='otros').sort((a,b) => b[currentSort] - a[currentSort]);
+  rows = [...principal, ...otros]; // orden final: principal primero, otros al fondo
 
   // tabla
   const body = document.getElementById('rankBody');
   if(rows.length === 0){
     body.innerHTML = '<tr><td colspan="6" class="empty">Sin datos para estos filtros.</td></tr>';
   } else {
-    body.innerHTML = rows.map((r,i)=>{
-      const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+    let html = '';
+    let rankInPrincipal = 0;
+    rows.forEach((r,i)=>{
+      if(r.grupo === 'otros' && (i===0 || rows[i-1].grupo !== 'otros')){
+        html += `<tr class="tot"><td colspan="6" style="text-align:left">Otros médicos externos (CDMX) — no están en tu lista de 47</td></tr>`;
+      }
+      const rankClass = r.grupo==='principal' ? (i===0?'top1':i===1?'top2':i===2?'top3':'') : '';
       const pillClass = r.conversion >= 40 ? 'ok' : r.conversion >= 15 ? 'mod' : 'info';
       const notasHtml = (r.notas && r.notas.length)
         ? ` <span class="pill mod" title="${escapeHtml(r.notas.slice(0,8).map(n=>`[${n.fecha}] ${n.paciente ? n.paciente+': ' : ''}${n.texto}`).join('\n'))}">📝 ${r.notas.length}</span>`
         : '';
-      return `<tr>
-        <td><div class="rankcell"><span class="rankn ${rankClass}">${i+1}</span><div>${r.aliado}${notasHtml}<span class="docraw">${r.rawNames.join(' / ')}</span></div></div></td>
+      const rankLabel = r.grupo === 'principal' ? (++rankInPrincipal) : '·';
+      html += `<tr>
+        <td><div class="rankcell"><span class="rankn ${rankClass}">${rankLabel}</span><div>${r.aliado}${notasHtml}<span class="docraw">${r.rawNames.join(' / ')}</span></div></div></td>
         <td>${r.pacientes}</td>
         <td>${r.citas}</td>
         <td>${fmtMoney(r.facturado)}</td>
         <td>${fmtMoney(r.cobrado)}</td>
         <td><span class="pill ${pillClass}">${r.conversion.toFixed(0)}%</span></td>
       </tr>`;
-    }).join('');
+    });
+    body.innerHTML = html;
   }
-  document.getElementById('rowCount').textContent = `${rows.length} aliados`;
+  document.getElementById('rowCount').textContent = `${principal.length} principales + ${otros.length} otros`;
 
   // KPIs
   document.getElementById('heroAliados').textContent = rows.filter(r=>r.pacientes>0||r.facturado>0||r.citas>0).length;
   document.getElementById('heroPacientes').textContent = rows.reduce((s,r)=>s+r.pacientes,0).toLocaleString('es-MX');
   document.getElementById('heroPacientesSub').textContent = rows.reduce((s,r)=>s+r.citas,0).toLocaleString('es-MX') + ' citas';
   document.getElementById('heroFacturado').textContent = fmtMoney(rows.reduce((s,r)=>s+r.facturado,0));
+  const momMonthly = getFilteredMonthlyTotals();
+  const momMonths = [...momMonthly.keys()].sort();
+  if(momMonths.length >= 2){
+    const ultimo = momMonthly.get(momMonths[momMonths.length-1]).facturado;
+    const anterior = momMonthly.get(momMonths[momMonths.length-2]).facturado;
+    const momEl = document.getElementById('heroFacturadoMoM');
+    if(anterior > 0){
+      const pct = ((ultimo-anterior)/anterior*100);
+      momEl.innerHTML = `<span style="color:${pct>=0?'var(--green)':'var(--red)'}">${pct>=0?'+':''}${pct.toFixed(0)}%</span> vs ${mesLabel(momMonths[momMonths.length-2])}`;
+    } else if(ultimo > 0){
+      momEl.innerHTML = `<span style="color:var(--green)">nuevo</span> vs ${mesLabel(momMonths[momMonths.length-2])}`;
+    } else {
+      momEl.textContent = 'BigQuery · Facturas';
+    }
+  }
   document.getElementById('heroCobrado').textContent = fmtMoney(rows.reduce((s,r)=>s+r.cobrado,0));
   const totalFact = rows.reduce((s,r)=>s+r.facturado,0);
   const totalCob = rows.reduce((s,r)=>s+r.cobrado,0);
@@ -1009,7 +1110,20 @@ function renderPivot(){
       const v = (byYearMonth[y] && byYearMonth[y][m]) || 0;
       rowTotal += v;
       totalPorAnio[y] += v;
-      return v>0 ? `<td>${fmtMoney(v)}</td>` : `<td class="mut">—</td>`;
+      if(v === 0) return `<td class="mut">—</td>`;
+      // % vs mes cronológicamente anterior (mes previo, cruzando de año si hace falta)
+      let prevY = parseInt(y,10), prevM = m - 1;
+      if(prevM < 1){ prevM = 12; prevY -= 1; }
+      const prevYM = `${prevY}-${String(prevM).padStart(2,'0')}`;
+      const prevVal = monthly.has(prevYM) ? monthly.get(prevYM).facturado : 0;
+      let momHtml = '';
+      if(prevVal > 0){
+        const pct = ((v-prevVal)/prevVal*100);
+        momHtml = `<br><span style="font-size:10.5px;color:${pct>=0?'var(--green)':'var(--red)'}">${pct>=0?'+':''}${pct.toFixed(0)}%</span>`;
+      } else {
+        momHtml = `<br><span style="font-size:10.5px;color:var(--muted)">nuevo</span>`;
+      }
+      return `<td>${fmtMoney(v)}${momHtml}</td>`;
     }).join('');
     granTotal += rowTotal;
     bodyRows += `<tr><td>${MES_ABBR[m-1]}</td>${cells}<td>${rowTotal>0?fmtMoney(rowTotal):'<span class="mut">—</span>'}</td></tr>`;
@@ -1118,6 +1232,7 @@ function renderTopChart(rows){
 }
 
 async function cargarTodoAuto(){
+  await cargarOtrosExternos();
   await Promise.all([ cargarVrepro(), cargarRevenueBQ() ]);
 }
 window.addEventListener('DOMContentLoaded', cargarTodoAuto);
@@ -1184,187 +1299,142 @@ document.querySelectorAll('.sidebar-item').forEach(btn=>{
   });
 });
 
-// --- datos: snapshot del Google Sheet (pipeline activo de reclutamiento) ---
-const RECRUIT_PIPELINE = [
-  {nombre:"Nancy Guadalupe Medina Domínguez", ubicacion:"Aguascalientes", telefono:"52 449 211 6644", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Priscila Chi", ubicacion:"Campeche", telefono:"52 981 205 0447", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Rodolfo González Hovelman", ubicacion:"Cancún, Quintana Roo", telefono:"52 81 1213 6609", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Raúl Villanueva", ubicacion:"CDMX", telefono:"52 55 8389 9921", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Stephany Moronta", ubicacion:"Centro Médico La Paz", telefono:"1 829 548 8363", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Eva Mariana Flores", ubicacion:"Consultorio Gelati 33 / Tuxpan 6, CDMX", telefono:"52 771 569 3004", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Aimé Araiza", ubicacion:"Culiacán, Sinaloa", telefono:"52 667 204 0630", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Alan Rigoberto", ubicacion:"Culiacán, Sinaloa", telefono:"52 667 491 8936", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Diana Durán", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1534 6144", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Blanca Cárdenas", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1279 9613", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Fernanda Ortiz", ubicacion:"Guadalajara, Jalisco", telefono:"52 55 5248 8526", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Fernando Mancilla", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1785 2795", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Kitzya López", ubicacion:"Guadalajara, Jalisco", telefono:"52 33 1409 8245", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Carlos Bravo", ubicacion:"Hermosillo, Sonora", telefono:"52 662 171 3220", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Vanessa Monserrath García Carrillo", ubicacion:"Hospital Ángeles Ciudad Juárez", telefono:"52 871 114 1143", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Zoraida De La Luz Hurtado Flores", ubicacion:"Hospital Ángeles Mocel, Guadalajara", telefono:"52 33 2648 6868", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Gabriela Eréndira Tapia González", ubicacion:"Hospital Juárez de México, CDMX", telefono:"52 55 4997 2342", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Jerónimo Castillo Olivos", ubicacion:"Hospital Perinatal ISEM, Edo. México", telefono:"52 244 102 0010", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Aldo Loza Mapomé", ubicacion:"Jalisco", telefono:"52 378 107 5975", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Juan José Suárez Gutiérrez", ubicacion:"Lomas Verdes #750, Edo. México", telefono:"52 81 3985 4264", fecha:"", notas:"Está mal su número"},
-  {nombre:"Ana Patricia Navarrete", ubicacion:"Mérida, Yucatán", telefono:"52 999 217 9365", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Jorge Contreras", ubicacion:"Mexicali, Baja California", telefono:"52 686 239 7739", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Melisa Giselle Rodríguez Montemayor", ubicacion:"Monterrey, Nuevo León", telefono:"57 315 318 1736", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Gabriela Rodríguez", ubicacion:"Nuevo León", telefono:"52 81 1990 8943", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Ivanna González", ubicacion:"Nuevo León", telefono:"52 81 1068 9250", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Elías Gayosso", ubicacion:"Pachuca, Hidalgo", telefono:"52 771 127 9703", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Zinnia Chávez Hernández", ubicacion:"Pachuca, Hidalgo", telefono:"52 771 192 6317", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"German Arrocha", ubicacion:"Panamá", telefono:"507 6728 8846", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Rocío Elsi Velázquez Falconi", ubicacion:"Plenna San Ángel, CDMX", telefono:"52 55 2919 1526", fecha:"", notas:"Ya es parte de Médicos Aliados, es más Gine"},
-  {nombre:"José Alberto Cundafé Sol", ubicacion:"Polanco, CDMX", telefono:"52 937 106 8580", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"José Reyes", ubicacion:"Por confirmar", telefono:"52 712 106 2969", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Maritza", ubicacion:"Por confirmar", telefono:"56 1079 3721", fecha:"", notas:"Está mal su número"},
-  {nombre:"Montserrat", ubicacion:"Por confirmar", telefono:"52 55 3455 1529", fecha:"", notas:"Está mal su número"},
-  {nombre:"Raúl Salazar", ubicacion:"Por confirmar", telefono:"52 55 3559 1996", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Adriana Dominguez", ubicacion:"Puebla", telefono:"52 222 374 2017", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Carlos Macías", ubicacion:"Puerto Vallarta, Jalisco", telefono:"52 322 779 8792", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Ruby Medina", ubicacion:"Puerto Vallarta, Jalisco", telefono:"52 446 104 8823", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Guillermo Velázquez Sámano", ubicacion:"Roma Norte, CDMX", telefono:"52 932 105 0993", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Guillermo Goitia", ubicacion:"Roma Sur, CDMX", telefono:"52 833 218 6049", fecha:"19-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Karla Lili Marrufo Hichim", ubicacion:"Santa Fe, CDMX", telefono:"52 56 4968 3896", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Juan Suárez", ubicacion:"Tamaulipas", telefono:"52 823 985 4264", fecha:"20-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Ignacio Manuel Lagunas Bustos", ubicacion:"Toluca, Edo. México", telefono:"722 108 4020", fecha:"22-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Perla Guzmán", ubicacion:"Toluca, Edo. México", telefono:"52 722 539 4817", fecha:"", notas:"Ya es parte de Médicos Aliados, es más Gine"},
-  {nombre:"Mariana Aparicio Fabila", ubicacion:"Toluca, Edo. México", telefono:"52 722 245 2763", fecha:"", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Victoria Varela", ubicacion:"Torre Yama Cuauhtémoc, Toluca", telefono:"52 722 350 7829", fecha:"27-may-2025", notas:"No respondió a ningún seguimiento"},
-  {nombre:"Alina Santiago", ubicacion:"Veracruz", telefono:"52 228 153 2047", fecha:"8-jun-2025", notas:"Preguntó por una cita en línea, pero no respondió los últimos mensajes"},
-  {nombre:"Sindy Romero", ubicacion:"Villahermosa, Tabasco", telefono:"52 993 144 9597", fecha:"20-jul-2026", notas:"Tuvo reunión con Marce por Meet en junio, ya se le recordaron los precios especiales"},
-  // tabla de seguimiento detallado
-  {nombre:"Rubén Tlapanco Vargas", ubicacion:"Clínica Inmater / H. Ángeles Pedregal", telefono:"52 55 5414 0564", fecha:"30/06/2026", notas:"Se contactó para transfer en enero pero canceló a su paciente. Ya realizó transferencia embrionaria; no se logró espacio para reunión con Jorge."},
-  {nombre:"Edith Cervantes Guerrero", ubicacion:"Tuxpan 10, Roma Sur, CDMX", telefono:"52 55 5412 8502", fecha:"20/07/2025", notas:"Colaboramos con ella, pendiente de cena. Activa en FI, 1-2 capturas y 1-2 transferencias por mes, es constante."},
-  {nombre:"Myriam García", ubicacion:"Polanco, CDMX", telefono:"52 444 188 4271", fecha:"04/05/25", notas:"Pendiente de respuesta, contactar de nuevo. Visitó FI con Marcela Cullere, no se interesó en credencializarse porque ya no tenía pacientes de FIV."},
-  {nombre:"Brenda Sánchez Ramírez", ubicacion:"H. Ángeles Santa Mónica, Polanco", telefono:"52 55 3660 6667", fecha:"27/06/2026", notas:"Pendiente de respuesta, contactar de nuevo. Ya se credencializó, aún no trae su primer ciclo, en contacto."},
-  {nombre:"Hipólito Aparicio González", ubicacion:"Hospital Florencia / Médica MIA, Toluca", telefono:"52 722 261 6341", fecha:"19/05/25", notas:"No respondió. Se agendó cita con Jorge en mayo, la canceló y luego no quiso reagendar."},
-  {nombre:"Héctor Tomas", ubicacion:"Metepec, Edo. México", telefono:"52 722 170 1701", fecha:"19/05/25", notas:"Cita el lunes a las 5:00 pm. Acudió a cita con Jorge en abril pero no se quiso credencializar."},
-  {nombre:"Jessica Mora", ubicacion:"Capital Medical Center 2, Álvaro Obregón", telefono:"52 55 1391 5624", fecha:"04/05/25", notas:"En espera de respuesta. Visitó FI con Marcela Cullere, no se interesó porque se iba a operar y dejaría de trabajar varios meses."},
-  {nombre:"Karla Peña", ubicacion:"Por confirmar", telefono:"52 55 5419 8609", fecha:"20/05/25", notas:"En espera de respuesta. No responde nuestros mensajes, van 4 enviados."},
-  {nombre:"José Juan Guerrero", ubicacion:"Por confirmar", telefono:"52 55 4190 8903", fecha:"20/07/2025", notas:"Pendiente que nos envíe agenda. Se credencializó el 9 de julio, esta semana hizo su segundo ciclo."},
-  {nombre:"Jorge Luis Santibañez", ubicacion:"Por confirmar", telefono:"52 55 4588 4325", fecha:"19/05/25", notas:"En espera de respuesta. Acudió a cita con Jorge en abril pero no se quiso credencializar."},
-  {nombre:"Sergio Estévez González", ubicacion:"Por confirmar", telefono:"52 55 1048 7992", fecha:"09/06/2026", notas:"Pendiente que nos envíe agenda. Comentó que enviaría papeles hasta tener su primer ciclo."},
-  // credencialización en curso, con doctor interno asignado
-  {nombre:"Alejandra Villeda", ubicacion:"—", telefono:"52 55 4511 7750", fecha:"", notas:"En espera de respuesta para credencialización. Doctor interno asignado: Jairo. Se le dio recorrido en la clínica."},
-  {nombre:"Esteban Villalobos", ubicacion:"—", telefono:"+52 229 952 0228", fecha:"", notas:"En espera de respuesta para credencialización. Doctor interno asignado: Giovanni. Se le dio recorrido en la clínica."},
-];
+/* =========================================================================
+   RECLUTAMIENTO — datos en vivo desde Google Sheets API (misma service account
+   que BigQuery; solo necesita permiso de Viewer sobre este Sheet en particular)
+   ========================================================================= */
+const RECRUIT_SHEET_ID = '1IQyS62DO58-lvUkV9leWaZXV1r-bSVfcj6CJL0-SPaY';
+const RECRUIT_GID = '1725073307';
 
-// pool de candidatos identificados vía directorios (doctoralia, topdoctors) — aún sin contactar
-const RECRUIT_SOURCING_POOL = [
-  { region:"Puebla", count:14 },
-  { region:"Morelos", count:7 },
-  { region:"Edo. Méx — Toluca/Metepec/Lerma", count:12 },
-  { region:"Edo. Méx — Tlalnepantla", count:7 },
-  { region:"Edo. Méx — Naucalpan", count:7 },
-  { region:"Edo. Méx — Huixquilucan", count:6 },
-  { region:"Edo. Méx — Ecatepec/Neza", count:7 },
-  { region:"CDMX (directorio)", count:13 },
-];
-
-const RECRUIT_STATUS_META = {
-  convertido:   { label:"Convertido a Aliado",     pill:"ok",   color:"#0a9e6e" },
-  activo:       { label:"Activo / Credencializado",pill:"ok",   color:"#0ea88c" },
-  enproceso:    { label:"En proceso",              pill:"mod",  color:"#d97706" },
-  sinrespuesta: { label:"Sin respuesta",           pill:"info", color:"#67748c" },
-  datomalo:     { label:"Dato incorrecto",         pill:"del",  color:"#dc4457" },
-  declino:      { label:"Declinó",                 pill:"del",  color:"#8b5cf6" },
-  otro:         { label:"Sin clasificar",          pill:"info", color:"#9aa5b8" },
+const recruitState = {
+  rows: [],       // filas crudas parseadas del Sheet
+  loaded: false,
 };
+const activeOrigen = new Set();
+const activeGrado = new Set();
+const activeAnio = new Set();
+const activeClinica = new Set();
+let chRecruitOrigenInst = null, chRecruitStatusInst = null;
 
-function classifyRecruitStatus(nombre, notas){
-  const n = normalize(notas);
-  if(matchAliado(nombre)) return 'convertido';
-  if(n.includes('ya es parte de medicos aliados') || n.includes('ya es parte me medicos aliados')) return 'convertido';
-  if((n.includes('credencializ') || n.includes('activa en fi')) && (n.includes('ya se') || n.includes('activa en') || n.includes('ciclo') || n.includes('transferencia'))) return 'activo';
-  if(n.includes('mal su numero')) return 'datomalo';
-  if(n.includes('no se intereso') || n.includes('no quiso credencial') || n.includes('no se quizo credencial')) return 'declino';
-  if(n.includes('no respondio') || n.includes('no respond')) return 'sinrespuesta';
-  if(n.includes('en espera') || n.includes('pendiente') || n.includes('cita')) return 'enproceso';
-  return 'otro';
+function setRecruitStatus(text, cls){
+  document.getElementById('recruitStatusText').textContent = text;
+  document.getElementById('recruitBadge').className = 'badge' + (cls==='err' ? ' err' : '');
 }
 
-const activeRecruitStatus = new Set();
-let recruitChartsBuilt = false;
-let chRecruitStatusInst = null, chRecruitPoolInst = null;
-
-function computeRecruitRows(){
-  return RECRUIT_PIPELINE.map(c => ({ ...c, status: classifyRecruitStatus(c.nombre, c.notas) }));
-}
-
-function renderRecruitmentDashboard(){
-  const rows = computeRecruitRows();
-  const poolTotal = RECRUIT_SOURCING_POOL.reduce((s,r)=>s+r.count,0);
-  document.getElementById('recruitBadgePipeline').textContent = rows.length;
-  document.getElementById('recruitBadgePool').textContent = poolTotal;
-
-  // KPIs
-  const counts = {};
-  for(const k in RECRUIT_STATUS_META) counts[k] = 0;
-  rows.forEach(r => counts[r.status]++);
-
-  document.getElementById('recruitKpis').innerHTML = `
-    <div class="kpi tblue"><div class="t">Pipeline activo</div><div class="v">${rows.length}</div><div class="s">candidatos contactados</div></div>
-    <div class="kpi tgreen"><div class="t">Convertidos a aliado</div><div class="v">${counts.convertido + counts.activo}</div><div class="s">${counts.convertido} ya en la lista · ${counts.activo} credencializados</div></div>
-    <div class="kpi tgold"><div class="t">En proceso</div><div class="v">${counts.enproceso}</div><div class="s">esperando respuesta / cita agendada</div></div>
-    <div class="kpi"><div class="t">Sin respuesta / dato malo</div><div class="v">${counts.sinrespuesta + counts.datomalo}</div><div class="s">${counts.sinrespuesta} sin responder · ${counts.datomalo} tel. incorrecto</div></div>
-    <div class="kpi tred"><div class="t">Pool identificado</div><div class="v">${poolTotal}</div><div class="s">directorio, sin contactar aún</div></div>
-  `;
-
-  // gráfica de status (donut)
-  const statusKeys = Object.keys(RECRUIT_STATUS_META).filter(k => counts[k] > 0);
-  const ctx1 = document.getElementById('chRecruitStatus').getContext('2d');
-  if(chRecruitStatusInst) chRecruitStatusInst.destroy();
-  chRecruitStatusInst = new Chart(ctx1, {
-    type: 'doughnut',
-    data: {
-      labels: statusKeys.map(k=>RECRUIT_STATUS_META[k].label),
-      datasets: [{ data: statusKeys.map(k=>counts[k]), backgroundColor: statusKeys.map(k=>RECRUIT_STATUS_META[k].color), borderWidth:2, borderColor:'#fff' }]
-    },
-    options: {
-      responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{ position:'right', labels:{ color:'#212a3a', font:{size:11.5}, boxWidth:12 } } }
+// -- parser CSV mínimo (soporta comillas, comas y saltos de línea dentro de celdas) --
+function parseCSV(text){
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for(let i=0; i<text.length; i++){
+    const c = text[i];
+    if(inQuotes){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i++; } else { inQuotes = false; }
+      } else field += c;
+    } else {
+      if(c === '"') inQuotes = true;
+      else if(c === ','){ row.push(field); field = ''; }
+      else if(c === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
+      else if(c === '\r'){ /* ignorar */ }
+      else field += c;
     }
-  });
-
-  // gráfica de pool por zona
-  const ctx2 = document.getElementById('chRecruitPool').getContext('2d');
-  if(chRecruitPoolInst) chRecruitPoolInst.destroy();
-  chRecruitPoolInst = new Chart(ctx2, {
-    type: 'bar',
-    data: {
-      labels: RECRUIT_SOURCING_POOL.map(r=>r.region),
-      datasets: [{ data: RECRUIT_SOURCING_POOL.map(r=>r.count), backgroundColor:'#3d7bf0', borderRadius:4 }]
-    },
-    options: {
-      indexAxis:'y', responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{ display:false } },
-      scales:{ x:{ grid:{ color:'#eef1f7' }, ticks:{ color:'#67748c' } }, y:{ grid:{ display:false }, ticks:{ color:'#212a3a', font:{size:11.5} } } }
-    }
-  });
-
-  // msel de filtro por estatus (independiente del de Aliados, para no disparar su refresco)
-  if(!document.querySelector('#fRecruitStatus .msel-btn')){
-    renderRecruitStatusMsel();
   }
-  document.getElementById('recruitSearch').oninput = renderRecruitTable;
-
-  renderRecruitTable();
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows;
 }
 
-function renderRecruitStatusMsel(){
-  const wrap = document.getElementById('fRecruitStatus');
+async function cargarReclutamiento(){
+  try{
+    setRecruitStatus('autenticando...', 'busy');
+    const token = await getAccessToken(SA_EMAIL, SA_KEY, 'https://www.googleapis.com/auth/spreadsheets.readonly');
+
+    setRecruitStatus('ubicando la pestaña...', 'busy');
+    const metaResp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${RECRUIT_SHEET_ID}?fields=sheets.properties`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const meta = await metaResp.json();
+    if(meta.error) throw new Error(meta.error.message);
+    const sheetProps = (meta.sheets || []).map(s=>s.properties).find(p => String(p.sheetId) === RECRUIT_GID) || (meta.sheets[0] && meta.sheets[0].properties);
+    if(!sheetProps) throw new Error('No encontré ninguna pestaña en el Sheet.');
+    const sheetTitle = sheetProps.title;
+
+    setRecruitStatus(`cargando "${sheetTitle}"...`, 'busy');
+    const range = encodeURIComponent(`'${sheetTitle}'!A1:R2000`);
+    const valuesResp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${RECRUIT_SHEET_ID}/values/${range}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const valuesData = await valuesResp.json();
+    if(valuesData.error) throw new Error(valuesData.error.message);
+    const grid = valuesData.values || [];
+    if(grid.length < 2) throw new Error('La hoja no trajo filas de datos.');
+
+    // la fila de encabezado real es la que contiene "Nombre" (puede haber filas de título arriba)
+    let headerIdx = grid.findIndex(r => r.some(c => normalize(c) === 'nombre'));
+    if(headerIdx === -1) headerIdx = 0;
+    const headers = grid[headerIdx].map(h => (h||'').toString().trim());
+    const dataRows = grid.slice(headerIdx+1);
+
+    const col = (row, name) => {
+      const idx = headers.findIndex(h => normalize(h) === normalize(name));
+      return idx === -1 ? '' : (row[idx] || '').toString().trim();
+    };
+    const colLike = (row, partial) => {
+      const idx = headers.findIndex(h => normalize(h).includes(normalize(partial)));
+      return idx === -1 ? '' : (row[idx] || '').toString().trim();
+    };
+
+    recruitState.rows = dataRows
+      .filter(r => r.some(c => (c||'').toString().trim() !== ''))
+      .map(r => {
+        const notasCombinadas = [colLike(r,'comentarios'), colLike(r,'seguimiento'), col(r,'Notas')]
+          .filter(Boolean).join(' — ');
+        return {
+          origen: col(r,'Origen') || 'Sin origen',
+          nombre: col(r,'Nombre'),
+          grado: colLike(r,'Grado') || 'Sin especificar',
+          anio: col(r,'Año egreso') || '',
+          telefono: col(r,'Teléfono'),
+          clinicaNombre: colLike(r,'Consultorio'),
+          clinicaFlag: normalize(col(r,'Clínica')) === 'si' ? 'Sí' : 'No especificado',
+          fechaContacto: colLike(r,'último contacto') || colLike(r,'credencializ'),
+          notas: notasCombinadas,
+        };
+      })
+      .filter(r => r.nombre);
+
+    recruitState.loaded = true;
+    setRecruitStatus(`${recruitState.rows.length} candidatos cargados`, 'ok');
+    initRecruitFilters();
+    renderRecruitAll();
+  }catch(err){
+    console.error(err);
+    setRecruitStatus('error: ' + err.message, 'err');
+  }
+}
+
+function initRecruitFilters(){
+  const uniq = (field) => [...new Set(recruitState.rows.map(r=>r[field]).filter(Boolean))].sort();
+  renderGenericMsel('fOrigen', 'Origen', uniq('origen').map(v=>({value:v,label:v})), activeOrigen, false, renderRecruitAll);
+  renderGenericMsel('fGrado', 'Grado/Título', uniq('grado').map(v=>({value:v,label:v})), activeGrado, true, renderRecruitAll);
+  renderGenericMsel('fAnioEgreso', 'Año egreso', uniq('anio').map(v=>({value:v,label:v})), activeAnio, false, renderRecruitAll);
+  renderGenericMsel('fClinica', 'Clínica', [{value:'Sí',label:'Ya tiene clínica'},{value:'No especificado',label:'No especificado'}], activeClinica, false, renderRecruitAll);
+}
+
+// msel genérico reutilizable (independiente del de Aliados) — recibe un callback propio
+function renderGenericMsel(containerId, prefix, options, activeSet, withSearch, onChange){
+  const wrap = document.getElementById(containerId);
+  if(!wrap) return;
   const wasOpen = wrap.classList.contains('open');
-  const opts = Object.keys(RECRUIT_STATUS_META).map(k=>({value:k, label:RECRUIT_STATUS_META[k].label}));
-  const label = activeRecruitStatus.size === 0 ? 'Estatus: Todos' :
-    activeRecruitStatus.size <= 2 ? `Estatus: ${[...activeRecruitStatus].map(k=>RECRUIT_STATUS_META[k].label).join(', ')}` :
-    `Estatus: ${activeRecruitStatus.size} seleccionados`;
+  const label = activeSet.size === 0 || activeSet.size === options.length ? `${prefix}: Todos`
+    : activeSet.size <= 2 ? `${prefix}: ${[...activeSet].join(', ')}`
+    : `${prefix}: ${activeSet.size} seleccionados`;
   wrap.innerHTML = `
     <button class="msel-btn">${label}</button>
     <div class="msel-pop">
       <div class="msel-actions"><button data-act="all">Todos</button><button data-act="none">Ninguno</button></div>
+      ${withSearch ? '<input class="msel-search" placeholder="Buscar...">' : ''}
       <div data-role="optlist">
-        ${opts.map(o=>`<label data-val="${o.value}"><input type="checkbox" ${activeRecruitStatus.has(o.value)?'checked':''}> ${o.label}</label>`).join('')}
+        ${options.map(o=>`<label data-val="${escapeHtml(o.value)}"><input type="checkbox" ${activeSet.has(o.value)?'checked':''}> ${escapeHtml(o.label)}</label>`).join('')}
       </div>
     </div>
   `;
@@ -1378,43 +1448,145 @@ function renderRecruitStatusMsel(){
     label.addEventListener('click', (e)=>{
       e.stopPropagation();
       const val = label.dataset.val;
-      if(activeRecruitStatus.has(val)) activeRecruitStatus.delete(val); else activeRecruitStatus.add(val);
-      renderRecruitStatusMsel();
-      renderRecruitTable();
+      if(activeSet.has(val)) activeSet.delete(val); else activeSet.add(val);
+      renderGenericMsel(containerId, prefix, options, activeSet, withSearch, onChange);
+      onChange();
     });
   });
   wrap.querySelectorAll('.msel-actions button').forEach(b=>{
     b.addEventListener('click', (e)=>{
       e.stopPropagation();
-      activeRecruitStatus.clear();
-      if(b.dataset.act === 'all') opts.forEach(o=>activeRecruitStatus.add(o.value));
-      renderRecruitStatusMsel();
-      renderRecruitTable();
+      activeSet.clear();
+      if(b.dataset.act === 'all') options.forEach(o=>activeSet.add(o.value));
+      renderGenericMsel(containerId, prefix, options, activeSet, withSearch, onChange);
+      onChange();
     });
+  });
+  const searchInput = wrap.querySelector('.msel-search');
+  if(searchInput){
+    searchInput.addEventListener('click', e=>e.stopPropagation());
+    searchInput.addEventListener('input', ()=>{
+      const q = normalize(searchInput.value);
+      wrap.querySelectorAll('[data-role="optlist"] label').forEach(l=>{
+        l.style.display = normalize(l.textContent).includes(q) ? '' : 'none';
+      });
+    });
+  }
+}
+
+const RECRUIT_STATUS_META = {
+  convertido:   { label:"Convertido a Aliado",      pill:"ok",   color:"#0a9e6e" },
+  activo:       { label:"Activo / Credencializado", pill:"ok",   color:"#0ea88c" },
+  enproceso:    { label:"En proceso",               pill:"mod",  color:"#d97706" },
+  sinrespuesta: { label:"Sin respuesta",            pill:"info", color:"#67748c" },
+  datomalo:     { label:"Dato incorrecto",          pill:"del",  color:"#dc4457" },
+  declino:      { label:"Declinó",                  pill:"del",  color:"#8b5cf6" },
+  directorio:   { label:"Directorio (sin contactar)", pill:"info", color:"#9aa5b8" },
+  otro:         { label:"Sin clasificar",           pill:"info", color:"#c7ccd6" },
+};
+
+function classifyRow(r){
+  const origenN = normalize(r.origen);
+  if(origenN.includes('medicos aliados')) return 'convertido';
+  if(origenN.includes('directorio')) return 'directorio';
+  const n = normalize(r.notas);
+  if(n.includes('ya es parte de medicos aliados') || n.includes('ya es parte me medicos aliados')) return 'convertido';
+  if((n.includes('credencializ') || n.includes('activa en fi')) && (n.includes('ya se') || n.includes('activa en') || n.includes('ciclo') || n.includes('transferencia'))) return 'activo';
+  if(n.includes('mal su numero')) return 'datomalo';
+  if(n.includes('no se intereso') || n.includes('no quiso credencial') || n.includes('no se quizo credencial')) return 'declino';
+  if(n.includes('no respondio') || n.includes('no respond')) return 'sinrespuesta';
+  if(n.includes('en espera') || n.includes('pendiente') || n.includes('cita')) return 'enproceso';
+  return 'otro';
+}
+
+function getFilteredRecruitRows(){
+  const search = normalize(document.getElementById('recruitSearch').value);
+  return recruitState.rows.filter(r=>{
+    if(activeOrigen.size && !activeOrigen.has(r.origen)) return false;
+    if(activeGrado.size && !activeGrado.has(r.grado)) return false;
+    if(activeAnio.size && !activeAnio.has(r.anio)) return false;
+    if(activeClinica.size && !activeClinica.has(r.clinicaFlag)) return false;
+    if(search && !(normalize(r.nombre).includes(search) || normalize(r.notas).includes(search))) return false;
+    return true;
   });
 }
 
-function renderRecruitTable(){
-  const rows = computeRecruitRows();
-  const search = normalize(document.getElementById('recruitSearch').value);
-  const filtered = rows.filter(r=>{
-    if(activeRecruitStatus.size && !activeRecruitStatus.has(r.status)) return false;
-    if(search && !normalize(r.nombre).includes(search)) return false;
-    return true;
+function renderRecruitAll(){
+  const filtered = getFilteredRecruitRows();
+  const withStatus = filtered.map(r => ({ ...r, status: classifyRow(r) }));
+
+  // KPIs
+  const total = recruitState.rows.length;
+  const convertidos = recruitState.rows.filter(r=>classifyRow(r)==='convertido').length;
+  const directorio = recruitState.rows.filter(r=>classifyRow(r)==='directorio').length;
+  const enSeguimiento = total - convertidos - directorio;
+  document.getElementById('recruitKpis').innerHTML = `
+    <div class="kpi tblue"><div class="t">Total en el directorio</div><div class="v">${total}</div><div class="s">todas las filas del Sheet</div></div>
+    <div class="kpi tgreen"><div class="t">Médicos Aliados</div><div class="v">${convertidos}</div><div class="s">ya credencializados</div></div>
+    <div class="kpi tgold"><div class="t">En seguimiento</div><div class="v">${enSeguimiento}</div><div class="s">prospectos y candidatos contactados</div></div>
+    <div class="kpi"><div class="t">Pool de directorio</div><div class="v">${directorio}</div><div class="s">identificados, sin contactar aún</div></div>
+    <div class="kpi tred"><div class="t">Resultado del filtro</div><div class="v">${filtered.length}</div><div class="s">de ${total} con los filtros activos</div></div>
+  `;
+
+  // chart por origen
+  const origenCounts = {};
+  filtered.forEach(r => { origenCounts[r.origen] = (origenCounts[r.origen]||0) + 1; });
+  const origenLabels = Object.keys(origenCounts);
+  const ctx1 = document.getElementById('chRecruitOrigen').getContext('2d');
+  if(chRecruitOrigenInst) chRecruitOrigenInst.destroy();
+  chRecruitOrigenInst = new Chart(ctx1, {
+    type: 'bar',
+    data: { labels: origenLabels, datasets: [{ data: origenLabels.map(l=>origenCounts[l]), backgroundColor:'#3d7bf0', borderRadius:4 }] },
+    options: {
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ color:'#eef1f7' }, ticks:{ color:'#67748c' } }, y:{ grid:{ display:false }, ticks:{ color:'#212a3a', font:{size:10.5} } } }
+    }
   });
-  document.getElementById('recruitRowCount').textContent = `${filtered.length} de ${rows.length} candidatos`;
+
+  // chart de estatus (excluye directorio/convertido para enfocarse en seguimiento activo)
+  const statusCounts = {};
+  withStatus.filter(r=>r.status!=='directorio' && r.status!=='convertido').forEach(r=>{ statusCounts[r.status] = (statusCounts[r.status]||0)+1; });
+  const statusKeys = Object.keys(statusCounts);
+  const ctx2 = document.getElementById('chRecruitStatus').getContext('2d');
+  if(chRecruitStatusInst) chRecruitStatusInst.destroy();
+  chRecruitStatusInst = new Chart(ctx2, {
+    type: 'doughnut',
+    data: { labels: statusKeys.map(k=>RECRUIT_STATUS_META[k].label), datasets:[{ data: statusKeys.map(k=>statusCounts[k]), backgroundColor: statusKeys.map(k=>RECRUIT_STATUS_META[k].color), borderWidth:2, borderColor:'#fff' }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{ color:'#212a3a', font:{size:11}, boxWidth:12 } } } }
+  });
+
+  // tabla
+  document.getElementById('recruitRowCount').textContent = `${filtered.length} de ${total} candidatos`;
   const body = document.getElementById('recruitBody');
-  body.innerHTML = filtered.length ? filtered.map(r=>{
+  body.innerHTML = withStatus.length ? withStatus.map(r=>{
     const meta = RECRUIT_STATUS_META[r.status];
     return `<tr>
-      <td style="text-align:left">${r.nombre}<span class="docraw">${escapeHtml(r.telefono||'')}</span></td>
-      <td style="text-align:left">${r.ubicacion||''}</td>
+      <td style="text-align:left">${escapeHtml(r.nombre)}<span class="docraw">${escapeHtml(r.telefono||'')}</span></td>
+      <td style="text-align:left;font-size:12px;color:var(--muted)">${escapeHtml(r.origen)}</td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.grado)}</td>
+      <td>${r.anio || '<span class="mut">—</span>'}</td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.clinicaNombre) || '<span class="mut">—</span>'}</td>
       <td><span class="pill ${meta.pill}">${meta.label}</span></td>
-      <td style="text-align:left">${r.fecha||'<span class="mut">—</span>'}</td>
-      <td style="text-align:left;max-width:340px;font-size:12px;color:var(--muted)" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas)}</td>
+      <td style="text-align:left">${r.fechaContacto || '<span class="mut">—</span>'}</td>
+      <td style="text-align:left;max-width:300px;font-size:12px;color:var(--muted)" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas)||'<span class="mut">—</span>'}</td>
     </tr>`;
-  }).join('') : '<tr><td colspan="5" class="empty">Sin candidatos para ese filtro.</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="empty">Sin candidatos para ese filtro.</td></tr>';
 }
+
+function renderRecruitmentDashboard(){
+  if(!recruitState.loaded){ cargarReclutamiento(); }
+  else { renderRecruitAll(); }
+}
+
+document.getElementById('recruitSearch').addEventListener('input', renderRecruitAll);
+document.getElementById('btnRecruitReload').addEventListener('click', cargarReclutamiento);
+document.getElementById('btnRecruitClear').addEventListener('click', ()=>{
+  activeOrigen.clear(); activeGrado.clear(); activeAnio.clear(); activeClinica.clear();
+  document.getElementById('recruitSearch').value = '';
+  initRecruitFilters();
+  renderRecruitAll();
+});
 </script>
 </body>
 </html>
