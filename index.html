@@ -151,7 +151,7 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
   <div class="tab active" data-tab="resumen">Resumen</div>
   <div class="tab" data-tab="anomes">Año × Mes</div>
   <div class="tab" data-tab="medicos">Médicos</div>
-  <div class="tab" data-tab="alertas">Alertas<span class="acount" id="alertCount" style="display:none">0</span></div>
+  <div class="tab" data-tab="alertas">Alertas</div>
 </div>
 
 <div class="filters">
@@ -167,11 +167,13 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
     <div class="msel" id="fAno-resumen"></div>
     <div class="msel" id="fMes-resumen"></div>
     <div class="qbtns" id="qBtns-resumen"></div>
+    <div class="msel" id="fClinica-resumen"></div>
+    <div class="msel" id="fTipo-resumen"></div>
     <div class="msel" id="fDoc-resumen"></div>
   </div>
 
   <div class="kpis" id="kpis">
-    <div class="kpi"><div class="t">Aliados con actividad</div><div class="v" id="heroAliados">—</div></div>
+    <div class="kpi"><div class="t">Doctores con actividad</div><div class="v" id="heroAliados">—</div></div>
     <div class="kpi"><div class="t">Pacientes referidos</div><div class="v" id="heroPacientes">—</div><div class="s" id="heroPacientesSub"></div></div>
     <div class="kpi"><div class="t">Facturado</div><div class="v" id="heroFacturado">—</div><div class="s" id="heroFacturadoMoM">BigQuery · Facturas</div></div>
     <div class="kpi"><div class="t">Cobrado</div><div class="v" id="heroCobrado">—</div><div class="s" id="heroCobradoSub"></div></div>
@@ -179,7 +181,7 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
   </div>
 
   <div class="card">
-    <h3>Tendencia mensual <small>Venta neta por mes (facturado, solo aliados)</small></h3>
+    <h3>Tendencia mensual <small>Venta neta por mes (facturado, según filtros activos)</small></h3>
     <div class="card-total" id="trendTotalLabel"></div>
     <div class="chartbox"><canvas id="chTrend"></canvas></div>
   </div>
@@ -191,25 +193,27 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
     <div class="msel" id="fAno-anomes"></div>
     <div class="msel" id="fMes-anomes"></div>
     <div class="qbtns" id="qBtns-anomes"></div>
+    <div class="msel" id="fClinica-anomes"></div>
+    <div class="msel" id="fTipo-anomes"></div>
     <div class="msel" id="fDoc-anomes"></div>
   </div>
 
   <div class="card">
-    <h3>Comparativa año contra año <small>Venta neta por mes, una línea por año (solo médicos aliados)</small></h3>
+    <h3>Comparativa año contra año <small>Venta neta por mes, una línea por año</small></h3>
     <div class="card-total" id="yearCompareTotalLabel"></div>
     <div class="chartbox"><canvas id="chYearCompare"></canvas></div>
     <div class="year-legend" id="yearLegend"></div>
   </div>
 
   <div class="card">
-    <h3>Año × Mes <small>Facturado por mes, año contra año (solo médicos aliados)</small></h3>
+    <h3>Año × Mes <small>Facturado por mes, año contra año</small></h3>
     <div class="tblwrap">
       <table class="pivot" id="pivotTable"></table>
     </div>
   </div>
 
   <div class="card">
-    <h3>Año × Trimestre <small>Facturado por Q1-Q4, año contra año (solo médicos aliados)</small></h3>
+    <h3>Año × Trimestre <small>Facturado por Q1-Q4, año contra año</small></h3>
     <div class="tblwrap">
       <table class="pivot" id="pivotQuarterTable"></table>
     </div>
@@ -222,12 +226,14 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
     <div class="msel" id="fAno-medicos"></div>
     <div class="msel" id="fMes-medicos"></div>
     <div class="qbtns" id="qBtns-medicos"></div>
+    <div class="msel" id="fClinica-medicos"></div>
+    <div class="msel" id="fTipo-medicos"></div>
     <div class="msel" id="fDoc-medicos"></div>
     <div class="msel" id="fSort-medicos"></div>
   </div>
 
   <div class="card">
-    <h3 id="chartTitle">Top 10 aliados <small>por pacientes referidos</small></h3>
+    <h3 id="chartTitle">Top 10 doctores <small>por pacientes referidos</small></h3>
     <div class="card-total" id="chartTotalLabel"></div>
     <div class="chartbox"><canvas id="chTop"></canvas></div>
   </div>
@@ -237,7 +243,9 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
       <table>
         <thead>
           <tr>
-            <th style="text-align:left">Médico aliado</th>
+            <th style="text-align:left">Doctor</th>
+            <th style="text-align:left">Clínica</th>
+            <th style="text-align:left">Tipo</th>
             <th class="sortable" data-sort="pacientes">Pacientes</th>
             <th class="sortable" data-sort="citas">Citas</th>
             <th class="sortable" data-sort="facturado">Facturado</th>
@@ -252,10 +260,6 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
 </div>
 
 <div class="content" id="tab-alertas">
-  <div class="card">
-    <h3>Sin actividad detectada <small>revisar nombre / formato en vRepro o BigQuery — no se ve afectado por los filtros de arriba</small></h3>
-    <div id="unmatchedList"></div>
-  </div>
   <div class="card">
     <h3>Diagnóstico vRepro <small>muestra cruda de /citas y /episodios — cópiala y pégala en el chat si algo sale en 0</small></h3>
     <pre id="debugOutput" style="white-space:pre-wrap;word-break:break-all;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:11.5px;max-height:420px;overflow:auto;color:var(--txt)">Dale click a "Muestra cruda" arriba.</pre>
@@ -285,43 +289,86 @@ th .sort-ind{margin-left:4px;font-size:9px;color:var(--accent)}
       <button class="btn-clear" id="btnRecruitReload">Recargar</button>
     </div>
 
+    <div class="tabfilters" style="padding:14px 26px;margin:0;border-bottom:1px solid var(--border);">
+      <span class="flabel">Pestaña</span>
+      <div class="qbtns" id="recruitTabBtns">
+        <button data-pestana="todas">Todas</button>
+        <button data-pestana="directorio">Prospectos</button>
+        <button data-pestana="credenciales" class="active">Médicos Aliados</button>
+        <button data-pestana="timeline">Línea de tiempo</button>
+      </div>
+    </div>
+
     <div class="content" style="display:block;">
       <div class="kpis" id="recruitKpis"></div>
 
-      <div class="grid2">
-        <div class="card">
-          <h3>Por origen <small>de dónde viene cada candidato</small></h3>
-          <div class="chartbox" style="height:280px;"><canvas id="chRecruitOrigen"></canvas></div>
+      <div data-pestana-group="directorio" style="display:none;">
+        <div class="grid2">
+          <div class="card">
+            <h3>Por origen <small>de dónde viene cada candidato</small></h3>
+            <div class="chartbox" style="height:280px;"><canvas id="chRecruitOrigen"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Estatus de seguimiento <small>solo candidatos ya contactados</small></h3>
+            <div class="chartbox" style="height:280px;"><canvas id="chRecruitStatus"></canvas></div>
+          </div>
         </div>
+
         <div class="card">
-          <h3>Estatus de seguimiento <small>solo candidatos ya contactados</small></h3>
-          <div class="chartbox" style="height:280px;"><canvas id="chRecruitStatus"></canvas></div>
+          <h3>Directorio completo <small id="recruitRowCount"></small></h3>
+          <div class="tblwrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align:left">Candidato</th>
+                  <th style="text-align:left">Origen</th>
+                  <th style="text-align:left">Grado / Título</th>
+                  <th>Año egreso</th>
+                  <th style="text-align:left">Clínica</th>
+                  <th>Estatus</th>
+                  <th style="text-align:left">Último contacto</th>
+                  <th style="text-align:left">Notas</th>
+                </tr>
+              </thead>
+              <tbody id="recruitBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <h3>Directorio completo <small id="recruitRowCount"></small></h3>
-        <div class="tblwrap">
+      <div data-pestana-group="timeline" style="display:none;">
+        <div class="card">
+          <h3>Línea de tiempo de credencialización <small id="timelineCount"></small></h3>
+          <div class="card-total" id="timelineTotalLabel"></div>
+          <div class="chartbox" style="height:280px;"><canvas id="chTimeline"></canvas></div>
+        </div>
+      </div>
+
+      <div data-pestana-group="credenciales">
+        <div class="card">
+          <h3>Médicos Aliados <small id="credCount">ya están en FI — credencializados, con cédula y póliza</small></h3>
+          <div class="tblwrap">
           <table>
             <thead>
               <tr>
-                <th style="text-align:left">Candidato</th>
-                <th style="text-align:left">Origen</th>
-                <th style="text-align:left">Grado / Título</th>
-                <th>Año egreso</th>
-                <th style="text-align:left">Clínica</th>
-                <th>Estatus</th>
-                <th style="text-align:left">Último contacto</th>
-                <th style="text-align:left">Notas</th>
+                <th style="text-align:left">Médico</th>
+                <th style="text-align:left">Ubicación</th>
+                <th style="text-align:left">Especialidad</th>
+                <th style="text-align:left">Cédula Esp.</th>
+                <th style="text-align:left">RFC</th>
+                <th style="text-align:left">Vigencia cert.</th>
+                <th style="text-align:left">Póliza</th>
+                <th style="text-align:left">Fecha credencialización</th>
               </tr>
             </thead>
-            <tbody id="recruitBody"></tbody>
+            <tbody id="credBody"></tbody>
           </table>
         </div>
       </div>
     </div>
+    </div>
 
-    <div class="footer">Datos del Google Sheet de reclutamiento — carga en vivo vía Google Sheets API</div>
+    <div class="footer">Datos del Google Sheet de reclutamiento — carga en vivo vía Google Sheets API (3 pestañas)</div>
   </div><!-- /view-reclutamiento -->
 
   </main>
@@ -398,25 +445,6 @@ JggFAWHhmz5eNUuVLiop3GYu
 -----END PRIVATE KEY-----
 `;
 
-const ALIADOS = [
-  "Adriana Galvan Luna","Alejandro Kava Braveman","Alejandro Sanchez Aranda",
-  "Aline Yunuen García Cortes","Arely Peña Garcia","Carlos Andres Lejtik Alva",
-  "Carlos Ernesto Hidalgo Alfonzo","Claudia Melina Robellada Zarate","Deborah Marin Robles",
-  "Edith Cervantes Guerrero","Enrique Reyes Muñoz","Fabiola del Carmen Brito Sandoval",
-  "Fabian Ricardo Castañeda Bochm","Fabiola Gallardo Gómez","Fátima Girón Ávila",
-  "Felipe Compean Baez","Gerardo Armando Paladino Barquera","Gisela Cuevas Velasco",
-  "Griselda Reyes Torres","Gonzalo de Jesús Siu Moguel","Isabel Suarez Zaragoza",
-  "Jefsi Argelia Leon Dominguez","José Manuel Lozano Sánchez","Laura Esmeralda González López",
-  "Liat Levy Mitrani","Magdalena Cruz Luna","María de los Ángeles Flores Manzur",
-  "María Elena González Panzzi","Maritza Iveett Rojas Valencia","Marlene Lizbeth Zamora Ramirez",
-  "Mayela Fernandez del Campo","Melissa Itzel Villagomez Aleman","Miguel Ángel Martínez Enríquez",
-  "Monica Olavarria","Peggy Molina Vargas","Perla del Rocío Baca Olivo",
-  "Perla Guadalupe Guzmán Díaz","Rocío Elsi Velázquez Falconi","Ruben Tlapanco Vargas",
-  "Zarela Lizbeth Chinolla Arellano","Rafael Pereyra Quiñones","Lilia Berenice Leyva Macias",
-  "Sergio Emmanuel Santoyo Rosas","Cintia Mejía García","Brenda Sánchez Ramírez",
-  "Carlos López Valencia","José Juan Guerrero Vargas"
-].sort();
-
 const SORT_OPTIONS = [
   { key:'pacientes',  label:'Pacientes referidos' },
   { key:'facturado',  label:'Facturado' },
@@ -438,90 +466,6 @@ function escapeHtml(s){
 function getField(obj, candidates){
   for(const c of candidates){ if(obj[c] !== undefined && obj[c] !== null && obj[c] !== '') return obj[c]; }
   return null;
-}
-let OTROS_ALIADOS = []; // médicos externos CDMX encontrados en BigQuery, no incluidos en la lista original de 47
-let aliadoTokens = ALIADOS.map(name => ({ name, tokens: tokens(name) }));
-const matchCache = new Map();
-function rebuildAliadoTokens(){
-  aliadoTokens = [...ALIADOS, ...OTROS_ALIADOS].map(name => ({ name, tokens: tokens(name) }));
-  matchCache.clear();
-}
-function todosLosAliados(){ return [...ALIADOS, ...OTROS_ALIADOS]; }
-function matchAliado(rawName){
-  if(!rawName) return null;
-  if(matchCache.has(rawName)) return matchCache.get(rawName);
-  const apiToks = new Set(tokens(rawName));
-  let best = null, bestScore = 0;
-  for(const a of aliadoTokens){
-    if(a.tokens.length === 0) continue;
-    let hits = 0;
-    for(const t of a.tokens) if(apiToks.has(t)) hits++;
-    const score = hits / a.tokens.length;
-    if(score > bestScore){ bestScore = score; best = a.name; }
-  }
-  const result = bestScore >= 0.75 ? best : null;
-  matchCache.set(rawName, result);
-  return result;
-}
-
-// personal interno / departamentos que salen mal etiquetados como "Externo" en Historias.tipo_paciente
-// (confirmado cruzando contra la clasificación histórica de Tableau: Blanca Cardenas y Sharey Vazquez
-// ya estaban marcados ahí como "Interno")
-const OTROS_BLOCKLIST = [
-  "Carlos Parra", "Tanya Barajas Serrano", "Tanya Barajas Serrano (Externa)",
-  "Jorge Michel", "Jorge Michel (EX)", "Ruth Hernández Sánchez",
-  "Amaranta Paulina Martinez Alvarado", "Blanca Cardenas", "Yazmin Ramos",
-  "Laboratorio FIV/Andrología", "Norma Sharey Vazquez Jimenez", "Edna Amaro",
-  "Leslie Sharon Gamiño Sanchez", "Emanuel Sanchez", "Candice Ann Barba Gomez",
-  "Diana Duran", "Enfermeria", "Ericka Gabriela Yac Longoria",
-  "Emma Gabriela Portillo Osorio", "Sofia Rodriguez Mendoza (MEFI)",
-];
-const blocklistTokens = OTROS_BLOCKLIST.map(name => ({ name, tokens: tokens(name) }));
-function estaEnBlocklist(nombre){
-  const apiToks = new Set(tokens(nombre));
-  for(const b of blocklistTokens){
-    if(b.tokens.length === 0) continue;
-    let hits = 0;
-    for(const t of b.tokens) if(apiToks.has(t)) hits++;
-    if((hits/b.tokens.length) >= 0.75) return true;
-  }
-  return false;
-}
-
-async function cargarOtrosExternos(){
-  try{
-    setStatus('buscando médicos externos (CDMX) en Historias...', 'busy');
-    const token = await getAccessToken(SA_EMAIL, SA_KEY);
-    const sql = `
-      SELECT DISTINCT doctor
-      FROM \`${BQ.projectId}.${BQ.dataset}.Historias\`
-      WHERE tipo_paciente = 'Externo'
-        AND delegaciones_name LIKE '%Ciudad de México%'
-        AND doctor IS NOT NULL AND doctor != ''
-      ORDER BY doctor
-    `;
-    const rows = await runBQQuery(token, sql);
-    const nombresBQ = [...new Set(rows.map(r=>r.doctor).filter(Boolean))];
-
-    // solo cuentan como "otros" si no matchean ya a alguno de los 47 originales, y no están en la blocklist
-    const origTokens = ALIADOS.map(name => ({ name, tokens: tokens(name) }));
-    OTROS_ALIADOS = nombresBQ.filter(nombre=>{
-      if(estaEnBlocklist(nombre)) return false;
-      const apiToks = new Set(tokens(nombre));
-      for(const a of origTokens){
-        if(a.tokens.length === 0) continue;
-        let hits = 0;
-        for(const t of a.tokens) if(apiToks.has(t)) hits++;
-        if((hits/a.tokens.length) >= 0.75) return false; // ya está en los 47
-      }
-      return true;
-    });
-    rebuildAliadoTokens();
-    setStatus(`${OTROS_ALIADOS.length} médicos externos CDMX adicionales (fuera de tu lista de 47)`, 'ok');
-  }catch(err){
-    console.error(err);
-    setStatus('error buscando externos CDMX: ' + err.message, 'err');
-  }
 }
 
 async function fetchAllVrepro(endpoint, onPage){
@@ -551,17 +495,17 @@ function setStatus(text, cls){
 }
 
 /* ---------- estado ----------
-   citasByAliadoMonth: aliado -> Map(ym -> {pacientes:Set, citas:Number})
-   bqByDoctorMonth:    aliado -> Map(ym -> {facturado, cobrado, pacientes:Set})
+   citasByDoctorMonth: doctor (nombre exacto) -> Map(ym -> {pacientes:Set, citas:Number, obs:[]})
+   bqByDoctorMonth:    doctor (nombre exacto) -> Map(ym -> {facturado, cobrado, pacientes:Set})
+   DOCTOR_META:        doctor -> {clinicas:Set, tipos:Set}  (viene de Historias)
    ym === '__sinfecha__' cuando no se pudo parsear la fecha del registro
 ------------------------------- */
 const state = {
-  citasByAliadoMonth: new Map(),
+  citasByDoctorMonth: new Map(),
   pacientesConEpisodio: new Set(),
   bqByDoctorMonth: new Map(),
-  bqUnmatchedRaw: new Set(),
-  vrepUnmatchedRaw: new Set(),
 };
+const DOCTOR_META = new Map();
 
 let currentSort = 'pacientes';
 let topChart = null, trendChart = null;
@@ -570,10 +514,56 @@ let topChart = null, trendChart = null;
 const activeYears = new Set();
 const activeMonths = new Set();
 const activeDoctors = new Set();
+const activeClinica = new Set();
+const activeTipo = new Set();
 
 function bump(map, key, initFn){
   if(!map.has(key)) map.set(key, initFn());
   return map.get(key);
+}
+
+async function cargarDoctorMeta(){
+  try{
+    setStatus('cargando catálogo de doctores (clínica/tipo)...', 'busy');
+    const token = await getAccessToken(SA_EMAIL, SA_KEY);
+    const sql = `
+      SELECT DISTINCT doctor, delegaciones_name, tipo_paciente
+      FROM \`${BQ.projectId}.${BQ.dataset}.Historias\`
+      WHERE doctor IS NOT NULL AND doctor != ''
+    `;
+    const rows = await runBQQuery(token, sql);
+    DOCTOR_META.clear();
+    for(const r of rows){
+      const doc = (r.doctor||'').toString().trim();
+      if(!doc) continue;
+      const meta = bump(DOCTOR_META, doc, ()=> ({ clinicas:new Set(), tipos:new Set() }));
+      meta.clinicas.add((r.delegaciones_name||'').toString().trim() || 'Sin especificar');
+      meta.tipos.add((r.tipo_paciente||'').toString().trim() || 'Sin especificar');
+    }
+    setStatus(`catálogo listo — ${DOCTOR_META.size} doctores en Historias`, 'ok');
+
+    // diagnóstico: qué valores reales trae tipo_paciente (y campos relacionados de origen del paciente)
+    try{
+      const diagSql = `
+        SELECT tipo_paciente, pai_name, procedencias_name, COUNT(*) AS n
+        FROM \`${BQ.projectId}.${BQ.dataset}.Historias\`
+        GROUP BY tipo_paciente, pai_name, procedencias_name
+        ORDER BY n DESC
+        LIMIT 60
+      `;
+      const diagRows = await runBQQuery(token, diagSql);
+      let out = `========== DISTINCT tipo_paciente / pai_name / procedencias_name (Historias) ==========\n`;
+      out += diagRows.map(r=>`tipo_paciente="${r.tipo_paciente}" | pai_name="${r.pai_name}" | procedencias_name="${r.procedencias_name}" | n=${r.n}`).join('\n');
+      const debugEl = document.getElementById('debugOutput');
+      if(debugEl) debugEl.textContent = out;
+      console.log(out);
+    }catch(diagErr){
+      console.error('diagnóstico tipo_paciente falló:', diagErr);
+    }
+  }catch(err){
+    console.error(err);
+    setStatus('error cargando catálogo de doctores: ' + err.message, 'err');
+  }
 }
 
 async function cargarVrepro(){
@@ -593,19 +583,16 @@ async function cargarVrepro(){
       if(pid !== null) state.pacientesConEpisodio.add(String(pid));
     }
 
-    state.citasByAliadoMonth = new Map();
-    state.vrepUnmatchedRaw = new Set();
+    state.citasByDoctorMonth = new Map();
     for(const r of citas){
-      const rawDoc = getField(r, VREPRO.citas.doctorName);
+      const doc = getField(r, VREPRO.citas.doctorName);
       const pid = getField(r, VREPRO.citas.patientId);
-      if(!rawDoc) continue;
-      const aliado = matchAliado(rawDoc);
-      if(!aliado){ state.vrepUnmatchedRaw.add(rawDoc); continue; }
+      if(!doc) continue;
+      const docKey = doc.toString().trim();
       const ym = parseYM(getField(r, VREPRO.citas.dateField)) || '__sinfecha__';
-      const monthMap = bump(state.citasByAliadoMonth, aliado, ()=> new Map());
-      const bucket = bump(monthMap, ym, ()=> ({ pacientes:new Set(), citas:0, rawNames:new Set(), obs:[] }));
+      const monthMap = bump(state.citasByDoctorMonth, docKey, ()=> new Map());
+      const bucket = bump(monthMap, ym, ()=> ({ pacientes:new Set(), citas:0, obs:[] }));
       bucket.citas++;
-      bucket.rawNames.add(rawDoc);
       if(pid !== null) bucket.pacientes.add(String(pid));
       const obsTxt = (r.obs || '').toString().trim();
       if(obsTxt){
@@ -697,17 +684,15 @@ async function cargarRevenueBQ(){
     const rows = await runBQQuery(token, sql);
 
     state.bqByDoctorMonth = new Map();
-    state.bqUnmatchedRaw = new Set();
     for(const r of rows){
-      const aliado = matchAliado(r.doctor);
-      if(!aliado){ state.bqUnmatchedRaw.add(r.doctor); continue; }
+      const docKey = (r.doctor||'').toString().trim();
+      if(!docKey) continue;
       const ym = r.mes || '__sinfecha__';
-      const monthMap = bump(state.bqByDoctorMonth, aliado, ()=> new Map());
-      const bucket = bump(monthMap, ym, ()=> ({ facturado:0, cobrado:0, pacientes:new Set(), rawNames:new Set() }));
+      const monthMap = bump(state.bqByDoctorMonth, docKey, ()=> new Map());
+      const bucket = bump(monthMap, ym, ()=> ({ facturado:0, cobrado:0, pacientes:new Set() }));
       bucket.facturado += parseFloat(r.facturado) || 0;
       bucket.cobrado += parseFloat(r.cobrado) || 0;
       if(r.his_id !== null && r.his_id !== undefined) bucket.pacientes.add(String(r.his_id));
-      bucket.rawNames.add(r.doctor);
     }
     setStatus(`BigQuery OK — ${rows.length} filas doctor×paciente×mes en Facturas`, 'ok');
     refreshFiltersAndRender();
@@ -727,36 +712,51 @@ function ymMatches(ym){
   if(activeMonths.size && !activeMonths.has(String(parseInt(m,10)))) return false;
   return true;
 }
-function doctorAllowed(aliado){
-  return activeDoctors.size === 0 || activeDoctors.has(aliado);
+function doctorAllowed(doc){
+  if(activeDoctors.size && !activeDoctors.has(doc)) return false;
+  const meta = DOCTOR_META.get(doc);
+  const clinicas = meta ? meta.clinicas : new Set(['Sin especificar']);
+  const tipos = meta ? meta.tipos : new Set(['Sin especificar']);
+  if(activeClinica.size && ![...clinicas].some(c=>activeClinica.has(c))) return false;
+  if(activeTipo.size && ![...tipos].some(t=>activeTipo.has(t))) return false;
+  return true;
 }
 
 function allYearsAvailable(){
   const years = new Set();
-  for(const monthMap of state.citasByAliadoMonth.values()) for(const ym of monthMap.keys()) if(ym!=='__sinfecha__') years.add(ym.split('-')[0]);
+  for(const monthMap of state.citasByDoctorMonth.values()) for(const ym of monthMap.keys()) if(ym!=='__sinfecha__') years.add(ym.split('-')[0]);
   for(const monthMap of state.bqByDoctorMonth.values()) for(const ym of monthMap.keys()) if(ym!=='__sinfecha__') years.add(ym.split('-')[0]);
   return [...years].sort();
 }
+function allClinicasAvailable(){
+  const set = new Set();
+  for(const meta of DOCTOR_META.values()) for(const c of meta.clinicas) set.add(c);
+  return [...set].sort();
+}
+function allTiposAvailable(){
+  const set = new Set();
+  for(const meta of DOCTOR_META.values()) for(const t of meta.tipos) set.add(t);
+  return [...set].sort();
+}
 
 function computeRows(){
-  const universe = new Set([...state.citasByAliadoMonth.keys(), ...state.bqByDoctorMonth.keys()]);
+  const universe = new Set([...state.citasByDoctorMonth.keys(), ...state.bqByDoctorMonth.keys()]);
   const rows = [];
-  for(const aliado of universe){
-    if(!doctorAllowed(aliado)) continue;
+  for(const doc of universe){
+    if(!doctorAllowed(doc)) continue;
 
-    const citasMonthMap = state.citasByAliadoMonth.get(aliado);
-    let pacientes = new Set(), citas = 0, rawNames = new Set(), notas = [];
+    const citasMonthMap = state.citasByDoctorMonth.get(doc);
+    let pacientes = new Set(), citas = 0, notas = [];
     if(citasMonthMap){
       for(const [ym, bucket] of citasMonthMap){
         if(!ymMatches(ym)) continue;
         citas += bucket.citas;
         for(const p of bucket.pacientes) pacientes.add(p);
-        for(const n of bucket.rawNames) rawNames.add(n);
         if(bucket.obs && bucket.obs.length) notas = notas.concat(bucket.obs);
       }
     }
 
-    const bqMonthMap = state.bqByDoctorMonth.get(aliado);
+    const bqMonthMap = state.bqByDoctorMonth.get(doc);
     let facturado = 0, cobrado = 0;
     if(bqMonthMap){
       for(const [ym, bucket] of bqMonthMap){
@@ -764,7 +764,6 @@ function computeRows(){
         facturado += bucket.facturado;
         cobrado += bucket.cobrado;
         for(const p of bucket.pacientes) pacientes.add(p);
-        for(const n of bucket.rawNames) rawNames.add(n);
       }
     }
 
@@ -772,16 +771,19 @@ function computeRows(){
     for(const pid of pacientes) if(state.pacientesConEpisodio.has(pid)) conEpisodio++;
     const conversion = pacientes.size ? (conEpisodio/pacientes.size*100) : 0;
 
-    const grupo = ALIADOS.includes(aliado) ? 'principal' : 'otros';
-    rows.push({ aliado, citas, pacientes: pacientes.size, conversion, facturado, cobrado, rawNames:[...rawNames], notas, grupo });
+    const meta = DOCTOR_META.get(doc);
+    const clinica = meta ? [...meta.clinicas].join(' / ') : 'Sin especificar';
+    const tipo = meta ? [...meta.tipos].join(' / ') : 'Sin especificar';
+
+    rows.push({ doctor: doc, citas, pacientes: pacientes.size, conversion, facturado, cobrado, notas, clinica, tipo });
   }
   return rows;
 }
 
 function getFilteredMonthlyTotals(){
   const combined = new Map();
-  for(const [aliado, monthMap] of state.bqByDoctorMonth){
-    if(!doctorAllowed(aliado)) continue;
+  for(const [doc, monthMap] of state.bqByDoctorMonth){
+    if(!doctorAllowed(doc)) continue;
     for(const [ym, bucket] of monthMap){
       if(ym === '__sinfecha__') continue;
       if(activeMonths.size && !activeMonths.has(String(parseInt(ym.split('-')[1],10)))) continue;
@@ -795,7 +797,7 @@ function getFilteredMonthlyTotals(){
   return combined;
 }
 
-/* ---------- msel genérico (Año / Mes / Médico) ---------- */
+/* ---------- msel genérico (Año / Mes / Doctor / Clínica / Tipo) ---------- */
 function mselLabel(prefix, activeSet, allCount){
   if(activeSet.size === 0 || activeSet.size === allCount) return `${prefix}: Todos`;
   if(activeSet.size <= 2) return `${prefix}: ${[...activeSet].join(', ')}`;
@@ -812,7 +814,7 @@ function renderMsel(containerId, prefix, options, activeSet, withSearch){
       <div class="msel-actions"><button data-act="all">Todos</button><button data-act="none">Ninguno</button></div>
       ${withSearch ? '<input class="msel-search" placeholder="Buscar...">' : ''}
       <div data-role="optlist">
-        ${options.map(o=>`<label data-val="${o.value}"><input type="checkbox" ${activeSet.has(o.value)?'checked':''}> ${o.label}</label>`).join('')}
+        ${options.map(o=>`<label data-val="${escapeHtml(o.value)}"><input type="checkbox" ${activeSet.has(o.value)?'checked':''}> ${escapeHtml(o.label)}</label>`).join('')}
       </div>
     </div>
   `;
@@ -857,15 +859,20 @@ document.addEventListener('click', (e)=>{
 });
 
 // las 3 hojas con filtros (Resumen, Año×Mes, Médicos) — cada una tiene su propia
-// copia visual de Año/Mes/Médico, todas ligadas a los mismos Sets compartidos.
+// copia visual de Año/Mes/Clínica/Tipo/Doctor, todas ligadas a los mismos Sets compartidos.
 const FILTER_TABS = ['resumen','anomes','medicos'];
 
 function refreshAllFilterMsels(){
   const years = allYearsAvailable();
+  const clinicas = allClinicasAvailable();
+  const tipos = allTiposAvailable();
+  const doctores = [...new Set([...state.citasByDoctorMonth.keys(), ...state.bqByDoctorMonth.keys()])].sort();
   for(const tab of FILTER_TABS){
     renderMsel(`fAno-${tab}`, 'Año', years.map(y=>({value:y,label:y})), activeYears, false);
     renderMsel(`fMes-${tab}`, 'Mes', MES_ABBR.map((m,i)=>({value:String(i+1),label:m})), activeMonths, false);
-    renderMsel(`fDoc-${tab}`, 'Médico', todosLosAliados().map(a=>({value:a,label:a})), activeDoctors, true);
+    renderMsel(`fClinica-${tab}`, 'Clínica', clinicas.map(c=>({value:c,label:c})), activeClinica, false);
+    renderMsel(`fTipo-${tab}`, 'Tipo', tipos.map(t=>({value:t,label:t})), activeTipo, false);
+    renderMsel(`fDoc-${tab}`, 'Doctor', doctores.map(d=>({value:d,label:d})), activeDoctors, true);
     renderQuarterButtons(`qBtns-${tab}`);
   }
   initSortMsel();
@@ -945,39 +952,32 @@ function refreshFiltersAndRender(){
 function render(){
   initSortMsel();
   let rows = computeRows();
-  const principal = rows.filter(r=>r.grupo==='principal').sort((a,b) => b[currentSort] - a[currentSort]);
-  const otros = rows.filter(r=>r.grupo==='otros').sort((a,b) => b[currentSort] - a[currentSort]);
-  rows = [...principal, ...otros]; // orden final: principal primero, otros al fondo
+  rows.sort((a,b) => b[currentSort] - a[currentSort]);
 
   // tabla
   const body = document.getElementById('rankBody');
   if(rows.length === 0){
-    body.innerHTML = '<tr><td colspan="6" class="empty">Sin datos para estos filtros.</td></tr>';
+    body.innerHTML = '<tr><td colspan="8" class="empty">Sin datos para estos filtros.</td></tr>';
   } else {
-    let html = '';
-    let rankInPrincipal = 0;
-    rows.forEach((r,i)=>{
-      if(r.grupo === 'otros' && (i===0 || rows[i-1].grupo !== 'otros')){
-        html += `<tr class="tot"><td colspan="6" style="text-align:left">Otros médicos externos (CDMX) — no están en tu lista de 47</td></tr>`;
-      }
-      const rankClass = r.grupo==='principal' ? (i===0?'top1':i===1?'top2':i===2?'top3':'') : '';
+    body.innerHTML = rows.map((r,i)=>{
+      const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
       const pillClass = r.conversion >= 40 ? 'ok' : r.conversion >= 15 ? 'mod' : 'info';
       const notasHtml = (r.notas && r.notas.length)
         ? ` <span class="pill mod" title="${escapeHtml(r.notas.slice(0,8).map(n=>`[${n.fecha}] ${n.paciente ? n.paciente+': ' : ''}${n.texto}`).join('\n'))}">📝 ${r.notas.length}</span>`
         : '';
-      const rankLabel = r.grupo === 'principal' ? (++rankInPrincipal) : '·';
-      html += `<tr>
-        <td><div class="rankcell"><span class="rankn ${rankClass}">${rankLabel}</span><div>${r.aliado}${notasHtml}<span class="docraw">${r.rawNames.join(' / ')}</span></div></div></td>
+      return `<tr>
+        <td><div class="rankcell"><span class="rankn ${rankClass}">${i+1}</span><div>${escapeHtml(r.doctor)}${notasHtml}</div></div></td>
+        <td style="font-size:12px;color:var(--muted)">${escapeHtml(r.clinica)}</td>
+        <td style="font-size:12px;color:var(--muted)">${escapeHtml(r.tipo)}</td>
         <td>${r.pacientes}</td>
         <td>${r.citas}</td>
         <td>${fmtMoney(r.facturado)}</td>
         <td>${fmtMoney(r.cobrado)}</td>
         <td><span class="pill ${pillClass}">${r.conversion.toFixed(0)}%</span></td>
       </tr>`;
-    });
-    body.innerHTML = html;
+    }).join('');
   }
-  document.getElementById('rowCount').textContent = `${principal.length} principales + ${otros.length} otros`;
+  document.getElementById('rowCount').textContent = `${rows.length} doctores`;
 
   // KPIs
   document.getElementById('heroAliados').textContent = rows.filter(r=>r.pacientes>0||r.facturado>0||r.citas>0).length;
@@ -1012,24 +1012,6 @@ function render(){
   renderPivot();
   renderQuarterPivot();
   renderTopChart(rows);
-  renderAlertas();
-}
-
-function renderAlertas(){
-  // las alertas son de todo el histórico, sin importar los filtros de arriba —
-  // es una revisión de calidad de datos, no una vista filtrada.
-  const universe = new Set([...state.citasByAliadoMonth.keys(), ...state.bqByDoctorMonth.keys()]);
-  const unmatchedAliados = ALIADOS.filter(a => !universe.has(a));
-  document.getElementById('unmatchedList').innerHTML = unmatchedAliados.length
-    ? unmatchedAliados.map(a=>`<span class="pill del" style="margin:3px">${a}</span>`).join('')
-    : '<div class="empty">Todos los aliados tienen actividad detectada.</div>';
-  const alertCount = document.getElementById('alertCount');
-  if(unmatchedAliados.length){
-    alertCount.style.display = 'inline-block';
-    alertCount.textContent = unmatchedAliados.length;
-  } else {
-    alertCount.style.display = 'none';
-  }
 }
 
 let yearCompareChart = null;
@@ -1111,7 +1093,6 @@ function renderPivot(){
       rowTotal += v;
       totalPorAnio[y] += v;
       if(v === 0) return `<td class="mut">—</td>`;
-      // % vs mes cronológicamente anterior (mes previo, cruzando de año si hace falta)
       let prevY = parseInt(y,10), prevM = m - 1;
       if(prevM < 1){ prevM = 12; prevY -= 1; }
       const prevYM = `${prevY}-${String(prevM).padStart(2,'0')}`;
@@ -1201,12 +1182,12 @@ function renderTrendChart(){
 
 function renderTopChart(rows){
   const sortLabel = SORT_OPTIONS.find(o=>o.key===currentSort).label;
-  document.getElementById('chartTitle').innerHTML = `Top 10 aliados <small>por ${sortLabel.toLowerCase()}</small>`;
+  document.getElementById('chartTitle').innerHTML = `Top 10 doctores <small>por ${sortLabel.toLowerCase()}</small>`;
 
   const sorted = [...rows].sort((a,b)=>b[currentSort]-a[currentSort]);
   const top10 = sorted.slice(0,10);
   const ctx = document.getElementById('chTop').getContext('2d');
-  const labels = top10.map(r=>r.aliado.split(' ').slice(0,2).join(' '));
+  const labels = top10.map(r=>r.doctor.split(' ').slice(0,2).join(' '));
   const data = top10.map(r=>r[currentSort]);
   const total = rows.reduce((s,r)=>s+r[currentSort],0);
   const totalLabel = document.getElementById('chartTotalLabel');
@@ -1232,14 +1213,14 @@ function renderTopChart(rows){
 }
 
 async function cargarTodoAuto(){
-  await cargarOtrosExternos();
+  await cargarDoctorMeta();
   await Promise.all([ cargarVrepro(), cargarRevenueBQ() ]);
 }
 window.addEventListener('DOMContentLoaded', cargarTodoAuto);
 
 document.getElementById('btnReload').addEventListener('click', cargarTodoAuto);
 document.getElementById('btnClear').addEventListener('click', ()=>{
-  activeYears.clear(); activeMonths.clear(); activeDoctors.clear();
+  activeYears.clear(); activeMonths.clear(); activeDoctors.clear(); activeClinica.clear(); activeTipo.clear();
   currentSort = 'pacientes';
   refreshAllFilterMsels();
   render();
@@ -1307,13 +1288,15 @@ const RECRUIT_SHEET_ID = '1IQyS62DO58-lvUkV9leWaZXV1r-bSVfcj6CJL0-SPaY';
 const RECRUIT_GID = '1725073307';
 
 const recruitState = {
-  rows: [],       // filas crudas parseadas del Sheet
+  rows: [],          // pestaña 1: directorio consolidado
+  credenciales: [],  // pestaña 2: cédulas / pólizas de aliados credencializados
+  timeline: [],      // pestaña 3: línea de tiempo de credencialización
   loaded: false,
 };
 const activeOrigen = new Set();
 const activeGrado = new Set();
 const activeAnio = new Set();
-const activeClinica = new Set();
+const activeRecruitClinica = new Set();
 let chRecruitOrigenInst = null, chRecruitStatusInst = null;
 
 function setRecruitStatus(text, cls){
@@ -1348,62 +1331,89 @@ async function cargarReclutamiento(){
     setRecruitStatus('autenticando...', 'busy');
     const token = await getAccessToken(SA_EMAIL, SA_KEY, 'https://www.googleapis.com/auth/spreadsheets.readonly');
 
-    setRecruitStatus('ubicando la pestaña...', 'busy');
+    setRecruitStatus('ubicando pestañas...', 'busy');
     const metaResp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${RECRUIT_SHEET_ID}?fields=sheets.properties`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
     const meta = await metaResp.json();
     if(meta.error) throw new Error(meta.error.message);
-    const sheetProps = (meta.sheets || []).map(s=>s.properties).find(p => String(p.sheetId) === RECRUIT_GID) || (meta.sheets[0] && meta.sheets[0].properties);
-    if(!sheetProps) throw new Error('No encontré ninguna pestaña en el Sheet.');
-    const sheetTitle = sheetProps.title;
+    const allSheets = (meta.sheets || []).map(s=>s.properties);
+    if(!allSheets.length) throw new Error('No encontré ninguna pestaña en el Sheet.');
 
-    setRecruitStatus(`cargando "${sheetTitle}"...`, 'busy');
-    const range = encodeURIComponent(`'${sheetTitle}'!A1:R2000`);
-    const valuesResp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${RECRUIT_SHEET_ID}/values/${range}`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    const valuesData = await valuesResp.json();
-    if(valuesData.error) throw new Error(valuesData.error.message);
-    const grid = valuesData.values || [];
-    if(grid.length < 2) throw new Error('La hoja no trajo filas de datos.');
+    async function fetchGrid(sheetTitle){
+      const range = encodeURIComponent(`'${sheetTitle}'!A1:R2000`);
+      const valuesResp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${RECRUIT_SHEET_ID}/values/${range}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const valuesData = await valuesResp.json();
+      if(valuesData.error) throw new Error(valuesData.error.message);
+      return valuesData.values || [];
+    }
+    function toRowObjects(grid, requiredHeaderKeyword){
+      let headerIdx = grid.findIndex(r => r.some(c => normalize(c).includes(normalize(requiredHeaderKeyword))));
+      if(headerIdx === -1) headerIdx = 0;
+      const headers = grid[headerIdx].map(h => (h||'').toString().trim());
+      const dataRows = grid.slice(headerIdx+1).filter(r => r.some(c => (c||'').toString().trim() !== ''));
+      const col = (row, name) => { const idx = headers.findIndex(h => normalize(h) === normalize(name)); return idx === -1 ? '' : (row[idx] || '').toString().trim(); };
+      const colLike = (row, partial) => { const idx = headers.findIndex(h => normalize(h).includes(normalize(partial))); return idx === -1 ? '' : (row[idx] || '').toString().trim(); };
+      return { headers, dataRows, col, colLike };
+    }
 
-    // la fila de encabezado real es la que contiene "Nombre" (puede haber filas de título arriba)
-    let headerIdx = grid.findIndex(r => r.some(c => normalize(c) === 'nombre'));
-    if(headerIdx === -1) headerIdx = 0;
-    const headers = grid[headerIdx].map(h => (h||'').toString().trim());
-    const dataRows = grid.slice(headerIdx+1);
+    // --- pestaña 1: directorio consolidado (Origen, Nombre, Grado, etc.) ---
+    setRecruitStatus(`cargando "${allSheets[0].title}"...`, 'busy');
+    const grid1 = await fetchGrid(allSheets[0].title);
+    if(grid1.length < 2) throw new Error('La primera pestaña no trajo filas de datos.');
+    const t1 = toRowObjects(grid1, 'nombre');
+    recruitState.rows = t1.dataRows.map(r=>{
+      const notasCombinadas = [t1.colLike(r,'comentarios'), t1.colLike(r,'seguimiento'), t1.col(r,'Notas')].filter(Boolean).join(' — ');
+      return {
+        origen: t1.col(r,'Origen') || 'Sin origen',
+        nombre: t1.col(r,'Nombre'),
+        grado: t1.colLike(r,'Grado') || 'Sin especificar',
+        anio: t1.col(r,'Año egreso') || '',
+        telefono: t1.col(r,'Teléfono'),
+        clinicaNombre: t1.colLike(r,'Consultorio'),
+        clinicaFlag: normalize(t1.col(r,'Clínica')) === 'si' ? 'Sí' : 'No especificado',
+        fechaContacto: t1.colLike(r,'último contacto') || t1.colLike(r,'credencializ'),
+        notas: notasCombinadas,
+      };
+    }).filter(r => r.nombre);
 
-    const col = (row, name) => {
-      const idx = headers.findIndex(h => normalize(h) === normalize(name));
-      return idx === -1 ? '' : (row[idx] || '').toString().trim();
-    };
-    const colLike = (row, partial) => {
-      const idx = headers.findIndex(h => normalize(h).includes(normalize(partial)));
-      return idx === -1 ? '' : (row[idx] || '').toString().trim();
-    };
+    // --- pestaña 2: cédulas / pólizas de médicos aliados credencializados ---
+    if(allSheets[1]){
+      setRecruitStatus(`cargando "${allSheets[1].title}"...`, 'busy');
+      const grid2 = await fetchGrid(allSheets[1].title);
+      const t2 = toRowObjects(grid2, 'nombre completo');
+      recruitState.credenciales = t2.dataRows.map(r=>({
+        nombre: t2.colLike(r,'nombre'),
+        ubicacion: t2.colLike(r,'ubicaci'),
+        cedulaMC: t2.colLike(r,'médico cirujano'),
+        cedulaEsp: t2.colLike(r,'de especialidad'),
+        cedulaSub: t2.colLike(r,'sub-especialidad'),
+        rfc: t2.col(r,'RFC'),
+        especialidad: t2.colLike(r,'especialidad ') || t2.colLike(r,'especialidad'),
+        vigenciaCert: t2.colLike(r,'vigencia'),
+        telefono: t2.colLike(r,'tel'),
+        mail: t2.colLike(r,'mail'),
+        poliza: t2.colLike(r,'poliza de seguro') || t2.colLike(r,'póliza de seguro'),
+        estatusPoliza: t2.colLike(r,'estatus de poliza') || t2.colLike(r,'estatus de póliza'),
+        fechaCred: t2.colLike(r,'credencializ'),
+      })).filter(r=>r.nombre);
+    } else recruitState.credenciales = [];
 
-    recruitState.rows = dataRows
-      .filter(r => r.some(c => (c||'').toString().trim() !== ''))
-      .map(r => {
-        const notasCombinadas = [colLike(r,'comentarios'), colLike(r,'seguimiento'), col(r,'Notas')]
-          .filter(Boolean).join(' — ');
-        return {
-          origen: col(r,'Origen') || 'Sin origen',
-          nombre: col(r,'Nombre'),
-          grado: colLike(r,'Grado') || 'Sin especificar',
-          anio: col(r,'Año egreso') || '',
-          telefono: col(r,'Teléfono'),
-          clinicaNombre: colLike(r,'Consultorio'),
-          clinicaFlag: normalize(col(r,'Clínica')) === 'si' ? 'Sí' : 'No especificado',
-          fechaContacto: colLike(r,'último contacto') || colLike(r,'credencializ'),
-          notas: notasCombinadas,
-        };
-      })
-      .filter(r => r.nombre);
+    // --- pestaña 3: línea de tiempo de credencialización ---
+    if(allSheets[2]){
+      setRecruitStatus(`cargando "${allSheets[2].title}"...`, 'busy');
+      const grid3 = await fetchGrid(allSheets[2].title);
+      const t3 = toRowObjects(grid3, 'nombre');
+      recruitState.timeline = t3.dataRows.map(r=>({
+        nombre: t3.col(r,'Nombre'),
+        fecha: t3.colLike(r,'credencializ'),
+      })).filter(r=>r.nombre);
+    } else recruitState.timeline = [];
 
     recruitState.loaded = true;
-    setRecruitStatus(`${recruitState.rows.length} candidatos cargados`, 'ok');
+    setRecruitStatus(`${recruitState.rows.length} candidatos · ${recruitState.credenciales.length} credencializados · ${recruitState.timeline.length} en línea de tiempo`, 'ok');
     initRecruitFilters();
     renderRecruitAll();
   }catch(err){
@@ -1417,7 +1427,7 @@ function initRecruitFilters(){
   renderGenericMsel('fOrigen', 'Origen', uniq('origen').map(v=>({value:v,label:v})), activeOrigen, false, renderRecruitAll);
   renderGenericMsel('fGrado', 'Grado/Título', uniq('grado').map(v=>({value:v,label:v})), activeGrado, true, renderRecruitAll);
   renderGenericMsel('fAnioEgreso', 'Año egreso', uniq('anio').map(v=>({value:v,label:v})), activeAnio, false, renderRecruitAll);
-  renderGenericMsel('fClinica', 'Clínica', [{value:'Sí',label:'Ya tiene clínica'},{value:'No especificado',label:'No especificado'}], activeClinica, false, renderRecruitAll);
+  renderGenericMsel('fClinica', 'Clínica', [{value:'Sí',label:'Ya tiene clínica'},{value:'No especificado',label:'No especificado'}], activeRecruitClinica, false, renderRecruitAll);
 }
 
 // msel genérico reutilizable (independiente del de Aliados) — recibe un callback propio
@@ -1505,7 +1515,7 @@ function getFilteredRecruitRows(){
     if(activeOrigen.size && !activeOrigen.has(r.origen)) return false;
     if(activeGrado.size && !activeGrado.has(r.grado)) return false;
     if(activeAnio.size && !activeAnio.has(r.anio)) return false;
-    if(activeClinica.size && !activeClinica.has(r.clinicaFlag)) return false;
+    if(activeRecruitClinica.size && !activeRecruitClinica.has(r.clinicaFlag)) return false;
     if(search && !(normalize(r.nombre).includes(search) || normalize(r.notas).includes(search))) return false;
     return true;
   });
@@ -1572,6 +1582,71 @@ function renderRecruitAll(){
       <td style="text-align:left;max-width:300px;font-size:12px;color:var(--muted)" title="${escapeHtml(r.notas)}">${escapeHtml(r.notas)||'<span class="mut">—</span>'}</td>
     </tr>`;
   }).join('') : '<tr><td colspan="8" class="empty">Sin candidatos para ese filtro.</td></tr>';
+
+  renderCredenciales();
+  renderTimeline();
+}
+
+function parseFechaEsLarga(s){
+  // "10/noviembre/2025" o "2024" o "— sin fecha"
+  if(!s) return null;
+  const meses = {enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,octubre:10,noviembre:11,diciembre:12};
+  const m = s.toString().toLowerCase().match(/(\d{1,2})\/([a-záéíóú]+)\/(\d{4})/);
+  if(m && meses[m[2]]) return new Date(parseInt(m[3],10), meses[m[2]]-1, parseInt(m[1],10));
+  const y = s.toString().match(/^(\d{4})$/);
+  if(y) return new Date(parseInt(y[1],10), 0, 1);
+  return null;
+}
+
+let chTimelineInst = null;
+function renderTimeline(){
+  const el = document.getElementById('chTimeline');
+  if(!el) return;
+  const parsed = recruitState.timeline
+    .map(r => ({ nombre:r.nombre, fecha: parseFechaEsLarga(r.fecha) }))
+    .filter(r => r.fecha)
+    .sort((a,b) => a.fecha - b.fecha);
+
+  document.getElementById('timelineCount').textContent = `${parsed.length} de ${recruitState.timeline.length} con fecha reconocida`;
+  document.getElementById('timelineTotalLabel').textContent = `Total: ${recruitState.timeline.length}`;
+
+  const labels = parsed.map(r => r.fecha.toLocaleDateString('es-MX', { month:'short', year:'2-digit' }));
+  const cumulative = parsed.map((_,i) => i+1);
+
+  const ctx = el.getContext('2d');
+  if(chTimelineInst) chTimelineInst.destroy();
+  chTimelineInst = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ data: cumulative, borderColor:'#0a9e6e', backgroundColor:'#0a9e6e', pointRadius:3, tension:0.3, fill:false, borderWidth:2.5 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false }, tooltip:{
+        backgroundColor:'#212a3a', padding:10, cornerRadius:8,
+        callbacks:{ title: (items)=> parsed[items[0].dataIndex] ? parsed[items[0].dataIndex].nombre : '', label:(c)=> `Total acumulado: ${c.parsed.y}` }
+      } },
+      scales:{ x:{ grid:{ display:false }, ticks:{ color:'#67748c', maxRotation:60, minRotation:60, autoSkip:true, maxTicksLimit:16 } }, y:{ grid:{ color:'#eef1f7' }, ticks:{ color:'#67748c', precision:0 } } }
+    }
+  });
+}
+
+function renderCredenciales(){
+  const body = document.getElementById('credBody');
+  if(!body) return;
+  const rows = recruitState.credenciales;
+  document.getElementById('credCount').textContent = `${rows.length} médicos aliados credencializados`;
+  body.innerHTML = rows.length ? rows.map(r=>{
+    const polizaPendiente = normalize(r.estatusPoliza).includes('solicitada') || normalize(r.estatusPoliza).includes('espera');
+    return `<tr>
+      <td style="text-align:left">${escapeHtml(r.nombre)}<span class="docraw">${escapeHtml(r.telefono||'')}</span></td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.ubicacion)}</td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.especialidad)}</td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.cedulaEsp) || '<span class="mut">—</span>'}</td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.rfc) || '<span class="mut">—</span>'}</td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.vigenciaCert) || '<span class="mut">—</span>'}</td>
+      <td style="text-align:left;font-size:12px">${r.estatusPoliza ? `<span class="pill ${polizaPendiente?'mod':'ok'}">${escapeHtml(r.estatusPoliza)}</span>` : '<span class="mut">—</span>'}</td>
+      <td style="text-align:left;font-size:12px">${escapeHtml(r.fechaCred) || '<span class="mut">—</span>'}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">Sin datos de credenciales.</td></tr>';
 }
 
 function renderRecruitmentDashboard(){
@@ -1579,10 +1654,20 @@ function renderRecruitmentDashboard(){
   else { renderRecruitAll(); }
 }
 
+document.getElementById('recruitTabBtns').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#recruitTabBtns button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const pestana = btn.dataset.pestana;
+  document.querySelectorAll('[data-pestana-group]').forEach(g=>{
+    g.style.display = (pestana === 'todas' || g.dataset.pestanaGroup === pestana) ? '' : 'none';
+  });
+});
+
 document.getElementById('recruitSearch').addEventListener('input', renderRecruitAll);
 document.getElementById('btnRecruitReload').addEventListener('click', cargarReclutamiento);
 document.getElementById('btnRecruitClear').addEventListener('click', ()=>{
-  activeOrigen.clear(); activeGrado.clear(); activeAnio.clear(); activeClinica.clear();
+  activeOrigen.clear(); activeGrado.clear(); activeAnio.clear(); activeRecruitClinica.clear();
   document.getElementById('recruitSearch').value = '';
   initRecruitFilters();
   renderRecruitAll();
